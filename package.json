@@ -1,0 +1,36 @@
+{
+  "name": "merge-request",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/with-system-ca.mjs ./node_modules/next/dist/bin/next dev",
+    "build": "node scripts/with-system-ca.mjs ./node_modules/next/dist/bin/next build",
+    "start": "node scripts/with-system-ca.mjs ./node_modules/next/dist/bin/next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "seed": "node scripts/with-system-ca.mjs --import tsx scripts/seed.ts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "latest",
+    "@supabase/supabase-js": "latest",
+    "clsx": "latest",
+    "jose": "latest",
+    "lucide-react": "latest",
+    "next": "latest",
+    "openai": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "eslint": "latest",
+    "eslint-config-next": "latest",
+    "tsx": "latest",
+    "typescript": "latest",
+    "vitest": "latest"
+  }
+}

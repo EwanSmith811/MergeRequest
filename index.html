@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Merge Request</title>
+    <meta
+      name="description"
+      content="Merge Request is a mobile-first training game with a premium dark interface, live vibe meter, score cards, and a shareable result poster."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="backdrop backdrop-1"></div>
+    <div class="backdrop backdrop-2"></div>
+
+    <main class="app-shell">
+      <aside class="control-panel">
+        <div class="brand-lockup">
+          <div class="brand-mark">MR</div>
+          <div>
+            <p class="eyebrow">Merge Request</p>
+            <h1>Dry product. Unhinged words.</h1>
+          </div>
+        </div>
+
+        <section class="panel-card theme-card">
+          <div class="panel-header">
+            <div>
+              <p class="panel-label">Accent direction</p>
+              <h2>Two looks, same machine</h2>
+            </div>
+            <span class="chip subtle">Mobile-first</span>
+          </div>
+          <div class="accent-grid">
+            <button class="accent-swatch active" data-theme="aurora">
+              <span class="swatch-dot aurora"></span>
+              <strong>Aurora pulse</strong>
+              <small>Electric, cool, slightly alien.</small>
+            </button>
+            <button class="accent-swatch" data-theme="ember">
+              <span class="swatch-dot ember"></span>
+              <strong>Ember signal</strong>
+              <small>Warmer, sharper, a bit meaner.</small>
+            </button>
+          </div>
+        </section>
+
+        <nav class="screen-nav" aria-label="Screens">
+          <button class="nav-item active" data-screen="trainer">Trainer session</button>
+          <button class="nav-item" data-screen="fail">Fail state</button>
+          <button class="nav-item" data-screen="result">Result card</button>
+          <button class="nav-item" data-screen="scores">Score screen</button>
+          <button class="nav-item" data-screen="onboarding">Onboarding</button>
+          <button class="nav-item" data-screen="progress">Progress</button>
+          <button class="nav-item" data-screen="feed">Feed</button>
+          <button class="nav-item" data-screen="practice">Practice gate</button>
+          <button class="nav-item" data-screen="profile">Profile</button>
+          <button class="nav-item" data-screen="messages">Messages</button>
+        </nav>
+
+        <section class="panel-card api-card">
+          <div class="panel-header">
+            <div>
+              <p class="panel-label">API placeholders</p>
+              <h2>Ready for wiring later</h2>
+            </div>
+            <span class="chip outline">Mocked</span>
+          </div>
+          <ul class="api-list">
+            <li><span>AI speech capture</span><span>stubbed</span></li>
+            <li><span>Session scoring</span><span>stubbed</span></li>
+            <li><span>Profile sync</span><span>stubbed</span></li>
+          </ul>
+        </section>
+      </aside>
+
+      <section class="device-stage">
+        <div class="phone-frame">
+          <header class="topbar">
+            <div>
+              <p class="eyebrow">Merge Request demo</p>
+              <h2 id="screen-title">Trainer session</h2>
+            </div>
+            <div class="status-pill">
+              <span class="pulse"></span>
+              Live
+            </div>
+          </header>
+
+          <div class="screen-stack">
+            <section class="screen active" data-view="trainer">
+              <div class="hero-persona">
+                <div class="persona-art">
+                  <div class="persona-halo"></div>
+                  <div class="persona-silhouette">
+                    <div class="silhouette-head"></div>
+                    <div class="silhouette-body"></div>
+                    <div class="silhouette-arm left"></div>
+                    <div class="silhouette-arm right"></div>
+                  </div>
+                </div>
+                <div class="persona-copy">
+                  <span class="chip">Emma at the party</span>
+                  <h3>She is listening. Barely.</h3>
+                  <p>Keep it calm, keep it human, and do not cosplay a TED Talk.</p>
+                </div>
+              </div>
+
+              <div class="meter-card">
+                <div class="meter-topline">
+                  <div>
+                    <p class="panel-label">Vibe meter</p>
+                    <h3>Interest: 68%</h3>
+                  </div>
+                  <span class="delta-chip positive">+120 aura</span>
+                </div>
+                <div class="vibe-meter" aria-label="Vibe meter">
+                  <div class="vibe-track">
+                    <div class="vibe-fill"></div>
+                  </div>
+                  <div class="vibe-range">
+                    <span>Left the chat</span>
+                    <span>Locked in</span>
+                    <span>Peak aura</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="caption-card">
+                <div class="panel-header compact">
+                  <div>
+                    <p class="panel-label">Live captions</p>
+                    <h3>Transcript from the last rep</h3>
+                  </div>
+                  <button class="ghost-button" data-action="reroll">Reroll</button>
+                </div>
+                <p id="caption-text" class="caption-text">No one asked, but I have a spreadsheet for that.</p>
+                <div class="caption-tags">
+                  <span class="chip">Curiosity +8</span>
+                  <span class="chip">Yap ratio 0.42</span>
+                  <span class="chip danger">Ick avoided</span>
+                </div>
+              </div>
+
+              <div class="ptt-row">
+                <button class="ptt-button idle" data-action="talk">
+                  <span class="ptt-ring"></span>
+                  Push to talk
+                </button>
+                <div class="ptt-meta">
+                  <p id="ptt-state">Idle. She is judging in silence.</p>
+                  <small>Mock voice capture only. API placeholder ready.</small>
+                </div>
+              </div>
+
+              <div class="session-actions">
+                <button class="primary-button" data-action="good">Good move</button>
+                <button class="secondary-button" data-action="bad">Monologue</button>
+                <button class="secondary-button danger" data-action="fail">Let meter hit zero</button>
+              </div>
+            </section>
+
+            <section class="screen" data-view="fail">
+              <div class="fail-card">
+                <span class="chip danger">Session ended</span>
+                <h3>Emma has left the chat</h3>
+                <p>She stared at the ceiling for one full sentence too long, then she was gone.</p>
+                <div class="fail-art">
+                  <div class="exit-note">00:41</div>
+                  <div class="exit-card">
+                    <strong>Zero aura detected</strong>
+                    <span>The room went quiet. Brutal. Efficient.</span>
+                  </div>
+                </div>
+                <div class="session-actions">
+                  <button class="primary-button" data-action="restart">Run it back</button>
+                  <button class="secondary-button" data-action="switch" data-target="result">View result card</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen" data-view="result">
+              <div class="story-card story-proud active-variant" data-variant="proud">
+                <div class="story-header">
+                  <span class="chip" data-variant-label>Proud run</span>
+                  <span class="story-time">Tonight</span>
+                </div>
+                <div class="story-aura">
+                  <p>Merge Request</p>
+                  <h3>+1,820 Aura</h3>
+                </div>
+                <div class="story-tier tier-rizzler">Rizzler</div>
+                <div class="story-stats">
+                  <div><strong>3</strong><span>Ick Count</span></div>
+                  <div><strong>84%</strong><span>Curiosity</span></div>
+                  <div><strong>9.1</strong><span>Recovery</span></div>
+                </div>
+                <blockquote>Peak cringe (0:34): "so anyway I use Arch btw"</blockquote>
+              </div>
+
+              <div class="variant-switcher">
+                <button class="variant-button active" data-result-variant="proud">Proud</button>
+                <button class="variant-button" data-result-variant="mid">Mid</button>
+                <button class="variant-button" data-result-variant="brutal">Brutal</button>
+              </div>
+
+              <div class="variant-notes">
+                <p id="variant-note">High score, sharp layout, group-chat friendly.</p>
+                <button class="secondary-button full" data-action="share">Share story card</button>
+              </div>
+            </section>
+
+            <section class="screen" data-view="scores">
+              <div class="screen-header-block">
+                <span class="chip">Results</span>
+                <h3>Why the score moved</h3>
+                <p>Sub-scores are always visible so the rating never feels like a black box.</p>
+              </div>
+              <div class="score-list">
+                <article class="score-bar-card">
+                  <div><strong>Aura</strong><span>+1,820</span></div>
+                  <div class="score-bar"><span style="width: 86%"></span></div>
+                  <small>Strong opener, no panic spiral.</small>
+                </article>
+                <article class="score-bar-card">
+                  <div><strong>Yap Ratio</strong><span>0.42</span></div>
+                  <div class="score-bar"><span style="width: 58%"></span></div>
+                  <small>Nice balance. Still room to breathe.</small>
+                </article>
+                <article class="score-bar-card">
+                  <div><strong>Ick Count</strong><span>3</span></div>
+                  <div class="score-bar danger"><span style="width: 24%"></span></div>
+                  <small>One spreadsheet mention too many.</small>
+                </article>
+                <article class="score-bar-card">
+                  <div><strong>Curiosity</strong><span>84%</span></div>
+                  <div class="score-bar"><span style="width: 84%"></span></div>
+                  <small>Asked about her instead of narrating yourself.</small>
+                </article>
+                <article class="score-bar-card">
+                  <div><strong>Recovery</strong><span>9.1</span></div>
+                  <div class="score-bar"><span style="width: 91%"></span></div>
+                  <small>Saved the momentum after the awkward beat.</small>
+                </article>
+              </div>
+              <div class="session-actions">
+                <button class="primary-button">Share card</button>
+                <button class="secondary-button">Save replay</button>
+              </div>
+            </section>
+
+            <section class="screen" data-view="onboarding">
+              <div class="onboard-card">
+                <span class="chip">18+</span>
+                <h3>Start talking. No login first.</h3>
+                <p>One clean brand moment, then straight into a session.</p>
+                <div class="age-check">
+                  <label><input type="checkbox" checked /> I am 18 or older</label>
+                  <button class="primary-button full">Enter the room</button>
+                </div>
+              </div>
+              <div class="accent-samples">
+                <div>
+                  <strong>Geometric UI</strong>
+                  <span>Space Grotesk</span>
+                </div>
+                <div>
+                  <strong>Display score</strong>
+                  <span>Fraunces</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen" data-view="progress">
+              <div class="screen-header-block">
+                <span class="chip">Progress</span>
+                <h3>Climb the ladder</h3>
+                <p>Collected, earned, and just a little petty.</p>
+              </div>
+              <div class="progress-chart">
+                <span style="height: 38%"></span>
+                <span style="height: 48%"></span>
+                <span style="height: 58%"></span>
+                <span style="height: 72%"></span>
+                <span style="height: 84%"></span>
+                <span style="height: 96%"></span>
+              </div>
+              <div class="tier-ladder">
+                <div><span class="tier-badge tier-npc">NPC</span><small>Starting zone</small></div>
+                <div><span class="tier-badge tier-yapper">Certified Yapper</span><small>Talks with purpose</small></div>
+                <div><span class="tier-badge tier-mid">Mid</span><small>Recoverable</small></div>
+                <div><span class="tier-badge tier-rizzler">Rizzler</span><small>Feed unlocked</small></div>
+                <div><span class="tier-badge tier-sigma">Sigma</span><small>Quietly efficient</small></div>
+                <div><span class="tier-badge tier-farmer">Certified Aura Farmer</span><small>Top shelf</small></div>
+              </div>
+            </section>
+
+            <section class="screen" data-view="feed">
+              <div class="screen-header-block">
+                <span class="chip">Feed</span>
+                <h3>Exclusive, not empty</h3>
+                <p id="feed-note">She'll see you when you hit Rizzler.</p>
+              </div>
+              <div class="feed-toggle">
+                <span>Visibility</span>
+                <button class="secondary-button small" data-action="toggle-feed">Opt in</button>
+              </div>
+              <article class="profile-card feed-profile">
+                <div class="profile-top">
+                  <div class="profile-avatar">LM</div>
+                  <div>
+                    <strong>Leila M.</strong>
+                    <p>Architect. Speaks in clean bullets. Likes gallery openings and strong coffee.</p>
+                  </div>
+                </div>
+                <div class="profile-tags">
+                  <span class="tier-badge tier-rizzler">Rizzler</span>
+                  <span class="chip">Tier signal</span>
+                  <span class="chip">Visible</span>
+                </div>
+              </article>
+            </section>
+
+            <section class="screen" data-view="practice">
+              <div class="screen-header-block">
+                <span class="chip">Practice gate</span>
+                <h3>One rep before the opener</h3>
+                <p>Clear the mini-session to unlock messaging. Bomb it and the app politely stops you.</p>
+              </div>
+              <div class="gate-card">
+                <strong>Match brief</strong>
+                <p>Leila likes sharp questions, design talk, and people who can land a thought in one pass.</p>
+                <div class="gate-actions">
+                  <button class="primary-button">Run practice rep</button>
+                  <button class="secondary-button">Unlock opener</button>
+                </div>
+              </div>
+              <div class="gate-result success">
+                <span>Cleared</span>
+                <p>Good enough to send. Not enough to get weird.</p>
+              </div>
+            </section>
+
+            <section class="screen" data-view="profile">
+              <div class="profile-card own-profile">
+                <div class="profile-top">
+                  <div class="profile-avatar self">MR</div>
+                  <div>
+                    <strong>Merge Request</strong>
+                    <p>Product strategist. Dry humor. Likes live music, tidy interfaces, and leaving early.</p>
+                  </div>
+                </div>
+                <div class="profile-stats-mini">
+                  <div><strong>+1,820</strong><span>Aura</span></div>
+                  <div><strong>Rizzler</strong><span>Current tier</span></div>
+                  <div><strong>On</strong><span>Visibility</span></div>
+                </div>
+                <div class="profile-tags">
+                  <span class="chip">Design</span>
+                  <span class="chip">Music</span>
+                  <span class="chip">Coffee</span>
+                </div>
+                <button class="secondary-button full">Toggle visibility</button>
+              </div>
+            </section>
+
+            <section class="screen" data-view="messages">
+              <div class="screen-header-block">
+                <span class="chip">Messages</span>
+                <h3>Keep it clean</h3>
+                <p>Low priority, but consistent with the rest of the product.</p>
+              </div>
+              <div class="chat-thread">
+                <div class="bubble incoming">Hey. Your practice rep was decent.</div>
+                <div class="bubble outgoing">I can work with decent.</div>
+                <div class="bubble incoming">Do not get cocky.</div>
+              </div>
+              <div class="chat-composer">
+                <input type="text" placeholder="Write a message" />
+                <button class="primary-button">Send</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
