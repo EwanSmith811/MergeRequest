@@ -73,7 +73,7 @@ function buildProfiles(rows: [string, string, number, string, string][], gender:
       prompts: [
         { question: 'Together, we could', answer: `Find the best local spot for ${interests[0]} and make a very unnecessary ranking system.` },
         { question: 'The way to win me over is', answer: 'Be curious, be kind, and tell a story that actually happened to you.' },
-        { question: 'I geek out on', answer: `${interests.slice(0, 3).join(', ')}â€”especially when someone brings a strong opinion.` }
+        { question: 'I geek out on', answer: `${interests.slice(0, 3).join(', ')}—especially when someone brings a strong opinion.` }
       ],
       age: 24 + ((offset + index) % 12),
       pronouns: gender === 'woman' ? 'she/her' : gender === 'man' ? 'he/him' : 'they/them',

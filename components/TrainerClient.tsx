@@ -345,7 +345,7 @@ export function TrainerClient({ scenarios, target, allowGenerate = false }: { sc
   const conversationStatus = timeExpired && isDaily ? scoring || busy ? 'Building your report card' : 'Time is up' : voiceState === 'recording' ? 'Listening to you' : voiceState === 'transcribing' ? 'Transcribing your reply' : voiceState === 'requesting' ? 'Waiting for microphone access' : scoring ? 'Building your report card' : busy ? `${selected?.persona ?? 'Your partner'} is thinking` : personaSpeaking ? `${selected?.persona ?? 'Your partner'} is speaking` : 'Your turn';
 
   if (!session) return <div className="trainer-shell compact">
-    <section className="card trainer-briefing" aria-label="Conversation briefing">
+    <section className="card trainer-briefing" aria-label="Conversation briefing" data-motion-surface>
       <header className="briefing-header">
         <div><span className="eyebrow">&#47;&#47; SCENE BRIEF</span><h2>{target ? `Practice for ${target.displayName}` : selected?.title}</h2></div>
         <div className="scenario-actions">{availableScenarios.length > 1 && <select className="field scenario-select" value={scenarioId} onChange={(event) => setScenarioId(event.target.value)}>{availableScenarios.map((scenario) => <option value={scenario.id} key={scenario.id}>{scenario.kind === 'generated' ? `Fresh branch: ${scenario.title}` : scenario.title}</option>)}</select>}{allowGenerate && <button className="button small generate-scene" type="button" onClick={() => void generateScenario()} disabled={generating || busy}>{generating ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} {generating ? 'Generating...' : 'New branch'}</button>}</div>
@@ -363,7 +363,7 @@ export function TrainerClient({ scenarios, target, allowGenerate = false }: { sc
   </div>;
 
   return <div className="trainer-shell active">
-    <section className="card live-trainer">
+    <section className="card live-trainer" data-motion-surface>
       <header className="live-trainer-header">
         <div className="live-trainer-title"><span className="eyebrow">&#47;&#47; LIVE REVIEW</span><h2>{session.status === 'left' ? `${selected?.persona} ended the conversation` : selected?.persona}</h2><span className="chip">{selected?.title}</span></div>
         <div className={`trainer-clock ${timeExpired && isDaily ? 'expired' : ''}`}><Clock3 size={18}/><div><span>{timeExpired && isDaily ? 'Challenge ended' : 'Time left'}</span><strong>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</strong></div></div>
