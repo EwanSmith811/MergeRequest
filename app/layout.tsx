@@ -14,7 +14,12 @@ export const metadata: Metadata = {
   title: { default: 'Merge Request', template: '%s · Merge Request' },
   description: 'Train real conversations, review the diff, and ship what works.',
   applicationName: 'Merge Request',
-  icons: { icon: '/icon.svg' }
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: 'Merge Request', statusBarStyle: 'black-translucent' },
+  icons: {
+    icon: '/icon.svg',
+    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }]
+  }
 };
 export const viewport: Viewport = { colorScheme: 'dark light', themeColor: '#141210' };
 
