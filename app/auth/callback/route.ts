@@ -2,7 +2,8 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { env, hasSupabase } from '@/lib/env';
-import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { ensureAuthProfile } from '@/lib/authProfile';
+import { safeAuthNextPath } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   if (!hasSupabase()) return NextResponse.redirect(new URL('/auth?error=not-configured', request.url));
@@ -12,15 +13,9 @@ export async function GET(request: NextRequest) {
   const supabase = createServerClient(env.supabaseUrl, env.supabaseAnonKey, { cookies: { getAll: () => cookieStore.getAll(), setAll: (values) => values.forEach(({name,value,options}) => cookieStore.set(name,value,options)) } });
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.user) return NextResponse.redirect(new URL('/auth?error=exchange-failed', request.url));
-  const admin = getSupabaseAdmin();
-  const metadata = data.user.user_metadata;
-  let nextPath = '/onboarding';
-  if (admin) {
-    const { data: existing } = await admin.from('users').select('id').eq('auth_id', data.user.id).maybeSingle();
-    if (!existing) {
-      const { data: created } = await admin.from('users').insert({ auth_id: data.user.id, display_name: String(metadata.display_name || data.user.email?.split('@')[0] || 'New member'), gender: metadata.gender || 'nonbinary', seeking: metadata.seeking || ['nonbinary'], is_seed: false }).select('id').single();
-      if (created) await admin.from('profiles').insert({ user_id: created.id, bio: '', interests: [], visible: false, visibility_opt_in: false });
-    } else nextPath = '/start';
-  }
+  const profile = await ensureAuthProfile(data.user);
+  if (!profile) return NextResponse.redirect(new URL('/auth?error=profile-sync', request.url));
+  const requestedPath = safeAuthNextPath(request.nextUrl.searchParams.get('next'));
+  const nextPath = requestedPath ?? (profile.created ? '/onboarding' : '/start');
   return NextResponse.redirect(new URL(nextPath, request.url));
 }

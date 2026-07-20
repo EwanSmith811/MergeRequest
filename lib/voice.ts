@@ -35,7 +35,8 @@ async function generateOpenAI(text: string) {
   const response = await fetch('https://api.openai.com/v1/audio/speech', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.openaiKey}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.openaiTtsModel, voice: env.openaiTtsVoice, instructions: `${env.openaiTtsInstructions} ${speechStartInstruction}`, input: text, response_format: 'mp3', speed: speechSpeed })
+    body: JSON.stringify({ model: env.openaiTtsModel, voice: env.openaiTtsVoice, instructions: `${env.openaiTtsInstructions} ${speechStartInstruction}`, input: text, response_format: 'mp3', speed: speechSpeed }),
+    signal: AbortSignal.timeout(20_000)
   });
   if (!response.ok) throw new Error(`OpenAI speech failed with ${response.status}`);
   return response;

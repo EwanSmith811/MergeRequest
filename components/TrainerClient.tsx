@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Clock3, Keyboard, LoaderCircle, MapPin, MessageCircle, Mic, Send, Sparkles, Square, Target, UserRound, Volume2 } from 'lucide-react';
-import { playVoice } from '@/lib/clientVoice';
+import { playVoice, stopVoicePlayback } from '@/lib/clientVoice';
 import type { Profile, Scenario, TrainerSession, TranscriptTurn } from '@/lib/types';
 
 type VoiceState = 'idle' | 'requesting' | 'recording' | 'transcribing';
@@ -73,6 +73,7 @@ export function TrainerClient({ scenarios, target, allowGenerate = false }: { sc
   }, [session?.transcript, streamedReply, busy]);
 
   useEffect(() => () => {
+    stopVoicePlayback();
     if (recordingTimeoutRef.current) window.clearTimeout(recordingTimeoutRef.current);
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
     streamRef.current?.getTracks().forEach((track) => track.stop());

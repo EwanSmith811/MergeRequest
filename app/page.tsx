@@ -9,7 +9,7 @@ const activity = [38, 54, 32, 68, 46, 74, 58, 86, 64, 100, 72, 84, 62, 92];
 export default async function HomePage() {
   const [viewer, scenarios] = await Promise.all([getViewer(), listScenarios()]);
   const daily = scenarios.find((scenario) => scenario.isDaily) ?? scenarios[0];
-  const accountHref = viewer ? viewer.isSeed ? '/feed' : '/start' : '/auth';
+  const accountHref = viewer ? viewer.isSeed ? '/feed' : '/start' : '/auth?mode=signup';
   const accountLabel = viewer ? viewer.isSeed ? 'Enter demo' : 'Continue training' : 'Initialize training';
 
   return <>
