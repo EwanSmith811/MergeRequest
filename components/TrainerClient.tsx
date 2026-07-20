@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Clock3, Keyboard, LoaderCircle, MapPin, MessageCircle, Mic, Send, Sparkles, Square, Target, UserRound, Volume2 } from 'lucide-react';
 import { playVoice, stopVoicePlayback } from '@/lib/clientVoice';
+import { needsBufferedTurnResponse } from '@/lib/turnTransport';
 import type { Profile, Scenario, TrainerSession, TranscriptTurn } from '@/lib/types';
 
 type VoiceState = 'idle' | 'requesting' | 'recording' | 'transcribing';
@@ -11,6 +12,8 @@ type TurnStreamEvent =
   | { type: 'delta'; delta: string }
   | { type: 'done'; line: string; vibe: number; leaving: boolean; transcript: TranscriptTurn[] }
   | { type: 'error'; error: string };
+
+type CompletedTurn = Extract<TurnStreamEvent, { type: 'done' }>;
 
 function recordingType() {
   if (typeof MediaRecorder === 'undefined') return '';
@@ -100,7 +103,7 @@ export function TrainerClient({ scenarios, target, allowGenerate = false }: { sc
     setError('');
     setVoiceNote('');
     try {
-      const response = await fetch('/api/sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scenarioId, targetUserId: target?.id ?? null }) });
+      const response = await fetch('/api/sessions', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scenarioId, targetUserId: target?.id ?? null }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not start session');
       const created = data.session as TrainerSession;
@@ -151,35 +154,49 @@ export function TrainerClient({ scenarios, target, allowGenerate = false }: { sc
     setStreamedReply('');
     const optimistic: TranscriptTurn = { role: 'user', text: clean, at: 120000 - seconds * 1000 };
     setSession({ ...active, transcript: [...active.transcript, optimistic] });
+    const controller = new AbortController();
+    const turnTimeout = window.setTimeout(() => controller.abort(), 35_000);
     try {
-      const response = await fetch('/api/turn', { method: 'POST', headers: { accept: 'application/x-ndjson', 'content-type': 'application/json' }, body: JSON.stringify({ sessionId: active.id, text: clean }) });
+      const bufferedResponse = needsBufferedTurnResponse({ userAgent: navigator.userAgent, platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints, streamingAvailable: typeof ReadableStream !== 'undefined' });
+      const response = await fetch('/api/turn', {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: controller.signal,
+        headers: { accept: bufferedResponse ? 'application/json' : 'application/x-ndjson', 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId: active.id, text: clean })
+      });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error || 'The persona did not respond');
       }
-      if (!response.body) throw new Error('Streaming is unavailable in this browser. Please try again.');
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let completed: Extract<TurnStreamEvent, { type: 'done' }> | null = null;
-      const consumeLine = (line: string) => {
-        if (!line.trim()) return;
-        const event = JSON.parse(line) as TurnStreamEvent;
-        if (event.type === 'delta') setStreamedReply((current) => current + event.delta);
-        else if (event.type === 'error') throw new Error(event.error);
-        else completed = event;
-      };
-      while (true) {
-        const { done, value } = await reader.read();
-        buffer += decoder.decode(value, { stream: !done });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-        for (const line of lines) consumeLine(line);
-        if (done) break;
+      let completed: CompletedTurn | null = null;
+      if (bufferedResponse || !response.body) {
+        const data = await response.json() as Omit<CompletedTurn, 'type'>;
+        if (!data.line || !Array.isArray(data.transcript)) throw new Error('The conversation reply was incomplete. Please try again.');
+        completed = { type: 'done', ...data };
+      } else {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        const consumeLine = (line: string) => {
+          if (!line.trim()) return;
+          const event = JSON.parse(line) as TurnStreamEvent;
+          if (event.type === 'delta') setStreamedReply((current) => current + event.delta);
+          else if (event.type === 'error') throw new Error(event.error);
+          else completed = event;
+        };
+        while (true) {
+          const { done, value } = await reader.read();
+          buffer += decoder.decode(value, { stream: !done });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+          for (const line of lines) consumeLine(line);
+          if (done) break;
+        }
+        consumeLine(buffer);
       }
-      consumeLine(buffer);
       if (!completed) throw new Error('The streamed response ended before the turn was saved. Please try again.');
-      const finalTurn = completed as Extract<TurnStreamEvent, { type: 'done' }>;
+      const finalTurn = completed as CompletedTurn;
       const updated = { ...active, transcript: finalTurn.transcript, vibe: finalTurn.vibe, status: finalTurn.leaving ? 'left' as const : 'active' as const };
       setSession(updated);
       setStreamedReply('');
@@ -187,8 +204,10 @@ export function TrainerClient({ scenarios, target, allowGenerate = false }: { sc
     } catch (reason) {
       setSession(active);
       setStreamedReply('');
-      setError(reason instanceof Error ? reason.message : 'The turn failed');
+      const timedOut = reason instanceof DOMException && reason.name === 'AbortError';
+      setError(timedOut ? 'The reply took too long. Check your connection and try that line again.' : reason instanceof Error ? reason.message : 'The turn failed');
     } finally {
+      window.clearTimeout(turnTimeout);
       setBusy(false);
     }
   }
@@ -214,7 +233,7 @@ export function TrainerClient({ scenarios, target, allowGenerate = false }: { sc
       const form = new FormData();
       form.append('audio', blob, `reply.${recordingExtension(type)}`);
       form.append('sessionId', session?.id ?? '');
-      const response = await fetch('/api/transcribe', { method: 'POST', body: form });
+      const response = await fetch('/api/transcribe', { method: 'POST', credentials: 'same-origin', body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not transcribe your reply');
       if (timeExpiredRef.current) {

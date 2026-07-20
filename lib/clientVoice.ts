@@ -250,7 +250,7 @@ export function stopVoicePlayback() {
 export async function playVoice(request: VoiceRequest, fallbackText: string, onLevel?: VoiceLevelHandler) {
   try {
     clearActivePlayback();
-    const response = await fetchWithTimeout('/api/speech', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) }, SPEECH_REQUEST_TIMEOUT_MS);
+    const response = await fetchWithTimeout('/api/speech', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) }, SPEECH_REQUEST_TIMEOUT_MS);
     if (!response.ok || response.status === 204) {
       await browserSpeak(fallbackText, onLevel);
       return;
