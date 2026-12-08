@@ -1,3 +1,7 @@
+# Archived Supabase setup
+
+The current app uses [Neon setup and backup restoration](NEON_SETUP.md). The steps below describe the original deployment.
+
 # Merge Request Supabase Setup
 
 ## Canonical name

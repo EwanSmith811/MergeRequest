@@ -15,3 +15,7 @@ Run `npm run seed` after migration. It fills missing demo profiles and scenarios
 Run `npm run db:restore -- /absolute/path/to/backup.gz` after migration and before seeding. The restore requires empty application tables. It copies the named application tables in dependency order, verifies row counts, and reserves the existing verified email identities in managed Neon Auth with the same IDs. A failed import rolls back. Unsupported account states, including MFA, require individual review.
 
 Migrated members choose **Forgot password?** on the sign-in page and enter the code from their email to choose a new password. Existing sessions expire. The SQL backup contains storage metadata. Recover any referenced legacy uploads separately from the original object files. Generated speech is disposable and can be regenerated.
+
+## Database regression test
+
+Set `TEST_DATABASE_URL` to a migrated test database and run `npm test`. The integration test creates its own users and scenario, exercises profile edits, practice, intros and messaging, and removes its fixtures.

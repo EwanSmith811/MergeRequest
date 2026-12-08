@@ -41,9 +41,9 @@ The planned demo MVP is implemented as a Next.js 16 application. Merge Request i
 
 ## Required user setup
 
-1. Add Supabase values and optional OpenAI key to `.env.local`.
-2. Run the SQL in [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
-3. Run `npm run seed`.
+1. Add the Neon connection, auth settings, and optional OpenAI key to `.env.local`.
+2. Run `npm run db:migrate` following the [Neon setup](NEON_SETUP.md).
+3. For a new installation, run `npm run seed`. For restoration, import the backup into empty tables first.
 4. Change `LLM_MODE=live` only when `OPENAI_API_KEY` is present.
 5. Run `npm run dev`.
 
