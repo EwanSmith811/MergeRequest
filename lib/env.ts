@@ -1,6 +1,7 @@
 export const env = {
   openaiKey: process.env.OPENAI_API_KEY ?? '',
   openaiModel: process.env.OPENAI_MODEL || 'gpt-5-mini',
+  localWhisperModel: process.env.VERCEL ? '' : process.env.WHISPER_MODEL_PATH?.trim() || '',
   transcribeModel: process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-transcribe',
   transcribeLanguage: process.env.OPENAI_TRANSCRIBE_LANGUAGE || 'en',
   openaiTtsModel: process.env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts',
@@ -21,6 +22,10 @@ export function hasDatabase() {
 
 export function accountsEnabled() {
   return hasDatabase() && Boolean(process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_COOKIE_SECRET);
+}
+
+export function hasTranscription() {
+  return Boolean(env.openaiKey || env.localWhisperModel);
 }
 
 export function hasLiveAI() {

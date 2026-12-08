@@ -207,7 +207,11 @@ export async function judgeSession(transcript: TranscriptTurn[], vibe: number, s
 }
 
 export async function transcribeAudio(file: File, prompt: string) {
-  if (!env.openaiKey) throw new Error('OpenAI transcription is not configured. Add OPENAI_API_KEY or use text mode.');
+  if (!env.openaiKey && env.localWhisperModel) {
+    const { transcribeLocally } = await import('@/lib/localTranscription');
+    return transcribeLocally(file);
+  }
+  if (!env.openaiKey) throw new Error('Voice transcription is unavailable on this server.');
   const supportsConfidence = env.transcribeModel.startsWith('gpt-4o') && !env.transcribeModel.includes('diarize');
   const result = await client().audio.transcriptions.create({
     file,

@@ -1,7 +1,7 @@
 import { TrainerClient } from '@/components/TrainerClient';
 import { getPracticeCatalog } from '@/lib/practiceCatalog';
 import { getViewer } from '@/lib/viewer';
-import { env } from '@/lib/env';
+import { hasTranscription } from '@/lib/env';
 
 export default async function ChallengesPage() {
   const [viewer, { scenarios, previewOnly }] = await Promise.all([getViewer(), getPracticeCatalog()]);
@@ -10,7 +10,7 @@ export default async function ChallengesPage() {
   return <section className="section training-page">
     <h1 className="page-title">Daily challenge</h1>
     {daily ? <>
-      <TrainerClient scenarios={[daily]} guest={!viewer || previewOnly} previewOnly={previewOnly} voiceEnabled={Boolean(env.openaiKey) && !previewOnly}/>
+      <TrainerClient scenarios={[daily]} guest={!viewer || previewOnly} previewOnly={previewOnly} voiceEnabled={hasTranscription() && !previewOnly}/>
       <details className="card challenge-rotation"><summary>This week’s challenges</summary>
         <ol className="rotation-list">{rotation.map(scene => <li key={scene.id}><span>Day {(scene.dailyOrder ?? 0) + 1}</span><strong>{scene.title}</strong>{scene.isDaily && <em>Today</em>}</li>)}</ol>
       </details>

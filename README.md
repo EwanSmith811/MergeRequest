@@ -13,6 +13,8 @@ For persistent accounts, connect Vercel’s Neon integration with managed auth e
 
 The local demo stores sessions in the running Node process. When a configured scenario database is unavailable, public practice offers a scripted, text-only session in the browser tab. Its score is temporary and does not update account progress.
 
+For local voice practice without an API key, install FFmpeg and whisper.cpp, download an English GGML Whisper model, and set `WHISPER_MODEL_PATH` to its absolute path in `.env.local`. Set `WHISPER_CLI_PATH` if `whisper-cli` is outside your PATH. Restart the server and allow microphone access when prompted. This setup transcribes recordings on your computer. Hosted voice uses the server’s OpenAI key.
+
 ## Environment values
 
 | Variable | Purpose |
