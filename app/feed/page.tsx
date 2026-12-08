@@ -9,7 +9,7 @@ export default async function FeedPage() {
   if (!viewer.isSeed && !(await getJourneyProgress(viewer)).datingUnlocked) redirect('/start?locked=dating');
   const [profiles, usage] = await Promise.all([listFeed(viewer), getFeedUsage(viewer)]);
   return <section className="section feed-page">
-    <div className="feed-heading"><div><p className="kicker">&#47;&#47; OPEN REQUESTS</p><h1 className="page-title">Find someone worth<br/>starting well with.</h1></div><p>Review one profile at a time. Swipe left to pass and right to like; your tier sets the daily request limit.</p></div>
+    <div className="feed-heading"><div><h1 className="page-title">Discover profiles</h1></div><p>Review one profile at a time. Swipe left to pass or right to like. Your tier sets your daily limit.</p></div>
     {profiles.length ? <FeedClient viewer={viewer} profiles={profiles} initialUsage={usage}/> : <div className="empty card">No compatible profiles match your preferences yet. Update your profile preferences to see another side of the pool.</div>}
   </section>;
 }

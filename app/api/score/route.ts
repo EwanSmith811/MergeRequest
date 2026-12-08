@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     if (session.userId ? viewer?.id !== session.userId : !(await canAccessGuestSession(session.id))) return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     if (session.score) return NextResponse.json({ session });
     if (!session.transcript.some((turn) => turn.role === 'user')) return NextResponse.json({ error: 'Complete at least one turn before scoring' }, { status: 409 });
-    const scenario = await getScenario(session.scenarioId);
+    const scenario = await getScenario(session.scenarioId, session.userId);
     if (!scenario) return NextResponse.json({ error: 'Scenario not found' }, { status: 404 });
     const score = await judgeSession(session.transcript, session.vibe, scenario);
     return NextResponse.json({ session: await finalizeSession(session.id, score) });

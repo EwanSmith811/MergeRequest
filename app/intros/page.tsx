@@ -6,5 +6,8 @@ import { getViewer } from '@/lib/viewer';
 export default async function IntrosPage() {
   const viewer = await getViewer();
   if (!viewer) redirect('/demo');
-  return <section className="section"><p className="kicker">Gated intros</p><h1 className="page-title">The opener earned its way here.</h1><IntrosClient initial={await listIntros(viewer.id)} viewer={viewer} profiles={await listProfiles()}/></section>;
+  const intros = await listIntros(viewer.id);
+  const people = new Set(intros.flatMap(intro => [intro.fromUserId, intro.toUserId]));
+  const names = (await listProfiles()).filter(person => people.has(person.id)).map(({ id, displayName }) => ({ id, displayName }));
+  return <section className="section"><h1 className="page-title">Introductions</h1><IntrosClient initial={intros} viewer={viewer} profiles={names}/></section>;
 }

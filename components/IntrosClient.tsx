@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Intro, Profile, Viewer } from '@/lib/types';
 
-export function IntrosClient({ initial, viewer, profiles }: { initial: Intro[]; viewer: Viewer; profiles: Profile[] }) {
+export function IntrosClient({ initial, viewer, profiles }: { initial: Intro[]; viewer: Viewer; profiles: Pick<Profile, 'id' | 'displayName'>[] }) {
   const router = useRouter();
   const [intros, setIntros] = useState(initial);
   const [note, setNote] = useState('');

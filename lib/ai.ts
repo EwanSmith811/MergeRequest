@@ -1,3 +1,4 @@
+import { mockTurn } from '@/lib/mockTurn';
 import OpenAI from 'openai';
 import { z } from 'zod';
 import { env, hasLiveAI } from '@/lib/env';
@@ -108,15 +109,6 @@ export async function generateDmReply(input: { profile: Profile; messages: DmPra
   const response = await client().responses.create({ model: env.openaiModel, input: prompt, max_output_tokens: 180, reasoning: { effort: 'minimal' }, text: { format: { type: 'json_schema', name: 'dm_reply', strict: true, schema: { type: 'object', additionalProperties: false, properties: { line: { type: 'string' } }, required: ['line'] } } } });
   const parsed = z.object({ line: z.string().min(1).max(240) }).parse(JSON.parse(response.output_text));
   return parsed.line;
-}
-
-function mockTurn(text: string, vibe: number) {
-  const question = /\?|^(what|how|why|where|when|who|do|did|are|is|would|could)\b/i.test(text.trim());
-  const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
-  const vibeDelta = question ? 8 : wordCount > 45 ? -14 : wordCount < 3 ? -7 : 2;
-  const nextVibe = Math.max(0, Math.min(100, vibe + vibeDelta));
-  const line = nextVibe === 0 ? 'Yeah, I’m gonna go find my friend. Have a good one.' : question ? 'Wait, okay. What made you think of that?' : wordCount > 45 ? 'Okay, that was the director’s cut. What’s the short version?' : wordCount < 3 ? 'Wait, give me a little more than that.' : 'Okay, fair. But what’s the interesting part?';
-  return { line, vibeDelta, leaving: nextVibe === 0 };
 }
 
 export async function generateTurn(input: { scenario: Scenario; transcript: TranscriptTurn[]; userText: string; vibe: number; target?: Profile | null }) {

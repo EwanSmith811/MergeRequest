@@ -7,7 +7,7 @@ import { apiError } from '@/lib/http';
 const schema = z.object({ mode: z.enum(['demo', 'live', 'mixed']) });
 
 function authorized(request: NextRequest) {
-  return request.headers.get('x-admin-token') === env.adminToken;
+  return Boolean(env.adminToken) && request.headers.get('x-admin-token') === env.adminToken;
 }
 
 export async function GET(request: NextRequest) {

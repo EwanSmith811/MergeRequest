@@ -1,7 +1,9 @@
+import { randomBytes } from 'node:crypto';
+import { cache } from 'react';
 import { createServerClient } from '@supabase/ssr';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-import { demoProfiles } from '@/lib/demoData';
+import { getProfile } from '@/lib/store';
 import { env, hasSupabase } from '@/lib/env';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
 import { tierForRating } from '@/lib/tiers';
@@ -9,14 +11,22 @@ import type { Gender, TierName, Viewer } from '@/lib/types';
 
 const COOKIE_NAME = 'merge_request_demo';
 const GUEST_COOKIE_NAME = 'merge_request_guest_session';
-const secret = new TextEncoder().encode(env.demoCookieSecret);
+// Local in-memory sessions live for the lifetime of this Node process.
+const state = globalThis as typeof globalThis & { mergeRequestSigningKey?: Uint8Array };
+function signingKey() {
+  if (env.demoCookieSecret && !env.demoCookieSecret.startsWith('replace-with-')) {
+    return new TextEncoder().encode(env.demoCookieSecret);
+  }
+  if (process.env.VERCEL || hasSupabase()) throw new Error('Session signing is unavailable. Configure DEMO_COOKIE_SECRET on the server.');
+  return state.mergeRequestSigningKey ??= randomBytes(32);
+}
 
 export async function createDemoToken(userId: string) {
   return new SignJWT({ userId, kind: 'seed' })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('8h')
-    .sign(secret);
+    .sign(signingKey());
 }
 
 export async function readDemoUserId() {
@@ -24,7 +34,7 @@ export async function readDemoUserId() {
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(token, signingKey());
     return payload.kind === 'seed' && typeof payload.userId === 'string' ? payload.userId : null;
   } catch {
     return null;
@@ -40,14 +50,14 @@ export function guestCookieName() {
 }
 
 export async function createGuestSessionToken(sessionId: string) {
-  return new SignJWT({ sessionId, kind: 'guest-session' }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('3h').sign(secret);
+  return new SignJWT({ sessionId, kind: 'guest-session' }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('3h').sign(signingKey());
 }
 
 export async function canAccessGuestSession(sessionId: string) {
   const token = (await cookies()).get(GUEST_COOKIE_NAME)?.value;
   if (!token) return false;
   try {
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(token, signingKey());
     return payload.kind === 'guest-session' && payload.sessionId === sessionId;
   } catch {
     return false;
@@ -101,14 +111,14 @@ async function getSeedViewer(userId: string): Promise<Viewer | null> {
       isSeed: true
     };
   }
-  const profile = demoProfiles.find((person) => person.id === userId && person.isSeed);
-  if (!profile) return null;
+  const profile = await getProfile(userId);
+  if (!profile?.isSeed) return null;
   return { id: profile.id, displayName: profile.displayName, gender: profile.gender, seeking: profile.seeking, rating: profile.rating, tier: tierForRating(profile.rating), isSeed: true };
 }
 
-export async function getViewer() {
+export const getViewer = cache(async () => {
   const real = await getRealViewer();
   if (real) return real;
   const demoId = await readDemoUserId();
   return demoId ? getSeedViewer(demoId) : null;
-}
+});

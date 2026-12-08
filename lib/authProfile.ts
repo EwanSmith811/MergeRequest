@@ -11,30 +11,22 @@ export async function ensureAuthProfile(user: AuthUser) {
   const admin = getSupabaseAdmin();
   if (!admin) return null;
 
-  const { data: existing } = await admin.from('users').select('id').eq('auth_id', user.id).maybeSingle();
-  if (existing) return { id: String(existing.id), created: false };
-
   const metadata = normalizeAuthMetadata(user.user_metadata, user.email);
-  const { data: created, error } = await admin.from('users').insert({
-    auth_id: user.id,
-    display_name: metadata.displayName,
-    gender: metadata.gender,
-    seeking: metadata.seeking,
-    is_seed: false
-  }).select('id').single();
+  const { data: inserted, error } = await admin.from('users').upsert({
+    auth_id: user.id, display_name: metadata.displayName, gender: metadata.gender,
+    seeking: metadata.seeking, is_seed: false
+  }, { onConflict: 'auth_id', ignoreDuplicates: true }).select('id').maybeSingle();
+  if (error) return null;
+  const row = inserted ?? (await admin.from('users').select('id').eq('auth_id', user.id).maybeSingle()).data;
+  if (!row) return null;
 
-  if (error || !created) {
-    const { data: raced } = await admin.from('users').select('id').eq('auth_id', user.id).maybeSingle();
-    return raced ? { id: String(raced.id), created: false } : null;
-  }
-
-  await admin.from('profiles').upsert({
-    user_id: created.id,
+  const { error: profileError } = await admin.from('profiles').upsert({
+    user_id: row.id,
     bio: '',
     interests: [],
     visible: false,
     visibility_opt_in: false
   }, { onConflict: 'user_id', ignoreDuplicates: true });
 
-  return { id: String(created.id), created: true };
+  return profileError ? null : { id: String(row.id), created: Boolean(inserted) };
 }

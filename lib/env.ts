@@ -12,8 +12,8 @@ export const env = {
   llmMode: process.env.LLM_MODE === 'live' ? 'live' : 'mock',
   defaultDataMode: (process.env.DEFAULT_DATA_MODE === 'live' || process.env.DEFAULT_DATA_MODE === 'mixed' ? process.env.DEFAULT_DATA_MODE : 'demo') as 'demo' | 'live' | 'mixed',
   demoLoginEnabled: process.env.DEMO_LOGIN_ENABLED !== 'false',
-  demoCookieSecret: process.env.DEMO_COOKIE_SECRET || 'local-demo-cookie-secret-replace-before-production',
-  adminToken: process.env.ADMIN_TOKEN || 'local-admin-token-replace-before-production',
+  demoCookieSecret: process.env.DEMO_COOKIE_SECRET?.trim() || '',
+  adminToken: process.env.ADMIN_TOKEN?.trim() || '',
   appUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   dailyChallengeStartDate: process.env.DAILY_CHALLENGE_START_DATE || '2026-07-19',
   dailyChallengeTimeZone: process.env.DAILY_CHALLENGE_TIME_ZONE || 'America/Chicago'

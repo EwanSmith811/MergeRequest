@@ -1,24 +1,18 @@
 import Link from 'next/link';
-import { Check, Terminal } from 'lucide-react';
 import { AuthClient } from '@/components/AuthClient';
-import { authPageError, type AuthMode } from '@/lib/auth';
-import { env } from '@/lib/env';
+import { authPageError } from '@/lib/auth';
+import { env, hasSupabase } from '@/lib/env';
 
 export default async function AuthPage({ searchParams }: { searchParams: Promise<{ mode?: string; error?: string }> }) {
   const params = await searchParams;
-  const initialMode: AuthMode = params.mode === 'signup' ? 'signup' : 'signin';
-  return <section className="section auth-page">
-    <div className="auth-intro">
-      <p className="kicker">&#47;&#47; ACCOUNT ACCESS</p>
-      <h1 className="page-title">Your progress.<br/>Still in scope.</h1>
-      <p className="lede">Sign back in to continue the build, or create an account and start with the essentials. Coursework, daily reps, and matches stay attached to one profile.</p>
-      <div className="auth-checks" aria-label="Account benefits">
-        <span><Check size={15}/> Resume lessons and scored challenges</span>
-        <span><Check size={15}/> Keep your profile and feed progress</span>
-        <span><Check size={15}/> Sync across devices</span>
-      </div>
-      <div className="auth-demo-callout"><Terminal size={18}/><div><strong>Want to inspect the product first?</strong><p>Enter a fictional environment without creating an account.</p></div><Link className="button small" href="/demo">Open demo</Link></div>
-    </div>
-    <AuthClient url={env.supabaseUrl} anonKey={env.supabaseAnonKey} appUrl={env.appUrl} initialMode={initialMode} initialNotice={authPageError(params.error)}/>
+  if (!hasSupabase()) return <section className="section">
+    <h1 className="page-title">Try Merge Request</h1>
+    <p className="lede">Account sign-in is unavailable in this installation. Practice a scene as a guest{env.demoLoginEnabled ? ' or explore the feed with a fictional profile' : ''}.</p>
+    <div className="actions"><Link className="button primary" href="/trainer">Choose a scene</Link>{env.demoLoginEnabled && <Link className="button" href="/demo">Choose a demo profile</Link>}</div>
   </section>;
+  return <section className="section auth-page"><div className="auth-intro">
+    <h1 className="page-title">Your practice account</h1>
+    <p className="lede">Save lessons, review past scores, and pick up where you left off on another device.</p>
+    {env.demoLoginEnabled && <Link className="inline-link" href="/demo">Explore with a demo profile</Link>}
+  </div><AuthClient url={env.supabaseUrl} anonKey={env.supabaseAnonKey} appUrl={env.appUrl} initialMode={params.mode === 'signup' ? 'signup' : 'signin'} initialNotice={authPageError(params.error)}/></section>;
 }

@@ -35,12 +35,13 @@ function firstTwoSentences(value: string) {
   return value.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.slice(0, 2).join(' ').trim() ?? value;
 }
 
-export function CourseClient({ modules, initialCompleted = [], syncEnabled = false }: { modules: CourseModule[]; initialCompleted?: string[]; syncEnabled?: boolean }) {
+export function CourseClient({ modules, initialCompleted = [], syncEnabled = false, voiceEnabled = false }: { modules: CourseModule[]; initialCompleted?: string[]; syncEnabled?: boolean; voiceEnabled?: boolean }) {
   const allLessons = useMemo(() => modules.flatMap((module) => module.lessons), [modules]);
   const validIds = useMemo(() => new Set(allLessons.map((lesson) => lesson.id)), [allLessons]);
+  const [contentsOpen, setContentsOpen] = useState(false);
   const [moduleIndex, setModuleIndex] = useState(0);
   const [lessonIndex, setLessonIndex] = useState(0);
-  const [completed, setCompleted] = useState<string[]>(() => syncEnabled ? initialCompleted.filter((id) => validIds.has(id)) : savedGuestProgress(validIds));
+  const [completed, setCompleted] = useState<string[]>(() => initialCompleted.filter((id) => validIds.has(id)));
   const [stage, setStage] = useState<LessonStage>('learn');
   const [learnBeat, setLearnBeat] = useState(0);
   const [exampleChoice, setExampleChoice] = useState<number | null>(null);
@@ -66,6 +67,12 @@ export function CourseClient({ modules, initialCompleted = [], syncEnabled = fal
   const effectiveExampleIndex = lesson.examples.findIndex((example) => example.effective);
   const exampleCorrect = exampleChoice === effectiveExampleIndex;
   const lessonNumber = allLessons.findIndex((item) => item.id === lesson.id) + 1;
+
+  useEffect(() => {
+    if (syncEnabled) return;
+    const restore = window.setTimeout(() => setCompleted(savedGuestProgress(validIds)), 0);
+    return () => window.clearTimeout(restore);
+  }, [syncEnabled, validIds]);
 
   useEffect(() => () => {
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
@@ -93,6 +100,7 @@ export function CourseClient({ modules, initialCompleted = [], syncEnabled = fal
   }
 
   function selectLesson(index: number) {
+    setContentsOpen(false);
     setLessonIndex(index);
     resetLessonState();
   }
@@ -235,29 +243,43 @@ export function CourseClient({ modules, initialCompleted = [], syncEnabled = fal
   }
 
   async function resetCourse() {
-    if (!window.confirm('Reset all mastered lessons in the rebuilt course?')) return;
-    setCompleted([]);
-    localStorage.removeItem('merge-request-course-progress-v2');
-    localStorage.removeItem('merge-request-course-progress');
-    if (syncEnabled) await fetch('/api/course-progress', { method: 'DELETE' });
-    selectModule(0);
+    if (!window.confirm('Reset all completed lessons?')) return;
+    setBusy(true);
+    try {
+      if (syncEnabled) {
+        const response = await fetch('/api/course-progress', { method: 'DELETE' });
+        if (!response.ok) throw new Error();
+      } else {
+        localStorage.removeItem('merge-request-course-progress-v2');
+        localStorage.removeItem('merge-request-course-progress');
+      }
+      setCompleted([]);
+      selectModule(0);
+    } catch {
+      setNote('Could not reset your progress. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   const hasNextLesson = lessonIndex < activeModule.lessons.length - 1 || moduleIndex < modules.length - 1;
 
   return <div className="course-map mastery-course">
     <aside className="card course-sidebar">
-      <div className="section-head"><div><span className="eyebrow">Mastery progress</span><h3>{progress}% mastered</h3></div><button className="button small" onClick={() => void resetCourse()} aria-label="Reset course"><RotateCcw size={15}/></button></div>
-      <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="progress-fill" style={{ width: `${progress}%` }}/></div>
+      <button className="contents-toggle" aria-expanded={contentsOpen} aria-controls="course-contents" onClick={() => setContentsOpen(!contentsOpen)}>Lesson contents <span>{currentCompleted.length}/{allLessons.length} complete</span></button>
+      <div id="course-contents" className={contentsOpen ? 'contents open' : 'contents'}>
+      <div className="section-head"><div><span className="eyebrow">Mastery progress</span><h3>{progress}% mastered</h3></div><button className="button small" disabled={busy} onClick={() => void resetCourse()} aria-label="Reset course"><RotateCcw size={15}/></button></div>
+      <div className="progress-track" role="progressbar" aria-label="Course completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="progress-fill" style={{ width: `${progress}%` }}/></div>
       <p className="field-help">A lesson counts only after its knowledge check and practice rubric both pass.</p>
       <div className="module-list section">{modules.map((module, index) => <div className="course-module-group" key={module.id}>
         <button className={`module-button ${index === moduleIndex ? 'active' : ''}`} onClick={() => selectModule(index)}><span className="eyebrow">Module {index + 1}</span><strong>{module.title}</strong><span className="muted">{module.lessons.filter((item) => completed.includes(item.id)).length}/{module.lessons.length} mastered</span></button>
         {index === moduleIndex && <div className="lesson-list">{module.lessons.map((item, itemIndex) => <button className={itemIndex === lessonIndex ? 'active' : ''} key={item.id} onClick={() => selectLesson(itemIndex)}><span className={completed.includes(item.id) ? 'lesson-status complete' : 'lesson-status'}>{completed.includes(item.id) ? <Check size={13}/> : itemIndex + 1}</span><span>{item.title}</span></button>)}</div>}
       </div>)}</div>
+      </div>
     </aside>
 
     <section className="card lesson mastery-lesson">
-      <header className="lesson-header"><div><div className="lesson-meta"><span className="chip">Lesson {lessonNumber} of {allLessons.length}</span><span>~3 min</span></div><h1 className="page-title">{lesson.title}</h1><p className="lede">{lesson.principle}</p></div>{completed.includes(lesson.id) && <span className="mastered-chip"><Check size={15}/> Mastered</span>}</header>
+      <header className="lesson-header"><div><div className="lesson-meta"><span className="chip">Lesson {lessonNumber} of {allLessons.length}</span><span>~3 min</span></div><h2 className="page-title">{lesson.title}</h2></div>{completed.includes(lesson.id) && <span className="mastered-chip"><Check size={15}/> Mastered</span>}</header>
       <div className="lesson-stage-nav" aria-label="Lesson stages">
         <button className={stage === 'learn' ? 'active' : ''} onClick={() => setStage('learn')}><BookOpen size={16}/><span>1. Learn</span></button>
         <button className={stage === 'check' ? 'active' : ''} onClick={() => setStage('check')}><Brain size={16}/><span>2. Retrieve</span></button>
@@ -287,7 +309,7 @@ export function CourseClient({ modules, initialCompleted = [], syncEnabled = fal
         {learnBeat === 2 && <section className="micro-card steps-card">
           <div className="micro-icon"><BookOpen size={24}/></div>
           <span className="eyebrow">The playbook</span>
-          <h2>Four beats. No theory dump.</h2>
+          <h2>Try these steps</h2>
           <ol className="lesson-steps compact">{lesson.steps.map((step, index) => <li key={step}><span>{index + 1}</span><p>{step}</p></li>)}</ol>
         </section>}
 
@@ -311,13 +333,13 @@ export function CourseClient({ modules, initialCompleted = [], syncEnabled = fal
       {stage === 'practice' && <div className="lesson-stage practice-stage">
         <div className="compact-stage-heading"><span className="eyebrow">One real rep</span><h2>Say what you would actually say</h2><p className="muted">Write it or speak it. Same skill, same rubric.</p></div>
         <section className="practice-scenario"><span className="eyebrow">Situation</span><p>{lesson.practice.context}</p><strong>{lesson.practice.prompt}</strong></section>
-        <div className="mode-tabs course-mode-tabs" aria-label="Practice response mode"><button className={practiceMode === 'write' ? 'active' : ''} onClick={() => setPracticeMode('write')} disabled={voiceState !== 'idle'}><Keyboard size={16}/> Write it</button><button className={practiceMode === 'speak' ? 'active' : ''} onClick={() => setPracticeMode('speak')} disabled={voiceState !== 'idle'}><Mic size={16}/> Say it aloud</button></div>
+        {voiceEnabled && <div className="mode-tabs course-mode-tabs" aria-label="Practice response mode"><button className={practiceMode === 'write' ? 'active' : ''} onClick={() => setPracticeMode('write')} disabled={voiceState !== 'idle'}><Keyboard size={16}/> Write it</button><button className={practiceMode === 'speak' ? 'active' : ''} onClick={() => setPracticeMode('speak')} disabled={voiceState !== 'idle'}><Mic size={16}/> Say it aloud</button></div>}
         {practiceMode === 'speak' && <div className="course-recording"><button className={`ptt ${voiceState === 'recording' ? 'listening' : ''}`} onClick={voiceState === 'recording' ? stopRecording : () => void startRecording()} disabled={voiceState === 'transcribing'}>{voiceState === 'transcribing' ? <LoaderCircle className="spin" size={22}/> : voiceState === 'recording' ? <Square size={22}/> : <Mic size={22}/>}<span><strong>{voiceState === 'recording' ? 'Listening… tap when finished' : voiceState === 'transcribing' ? 'Transcribing your rep…' : 'Record my response'}</strong><small>Say the line as you would in the real situation. Maximum 45 seconds.</small></span></button></div>}
-        <label><span className="eyebrow">{practiceMode === 'speak' ? 'Your transcript—you can correct it' : 'Your response'}</span><textarea className="field" rows={5} value={answer} onChange={(event) => { setAnswer(event.target.value); setAssessment(null); }} placeholder={practiceMode === 'speak' ? 'Your spoken response will appear here…' : 'Write what you would actually say…'}/></label>
+        <label><span className="eyebrow">{practiceMode === 'speak' ? 'Your transcript—you can correct it' : 'Your response'}</span><textarea className="field" maxLength={1500} rows={5} value={answer} onChange={(event) => { setAnswer(event.target.value); setAssessment(null); }} placeholder={practiceMode === 'speak' ? 'Your spoken response will appear here…' : 'Write what you would actually say…'}/></label>
         <section className="rubric-preview compact"><span className="eyebrow">Hit 3 of 4</span><div className="rubric-chips">{lesson.practice.criteria.map((criterion) => <span key={criterion.id}><span className="criterion-dot"/>{criterion.label}</span>)}</div></section>
         <button className="button primary" disabled={!answer.trim() || busy || voiceState !== 'idle'} onClick={() => void checkPractice()}>{busy ? <LoaderCircle className="spin" size={18}/> : <Brain size={18}/>} {busy ? 'Checking the rep…' : 'Check this rep'}</button>
 
-        {assessment && <section className={`mastery-feedback ${assessment.passed ? 'passed' : 'retry'}`}><header><div><span className="eyebrow">Mastery result</span><h2>{assessment.passed ? 'Skill demonstrated' : 'One more deliberate rep'}</h2></div><strong className="mastery-score">{assessment.score}</strong></header><div className="criterion-results">{assessment.criteria.map((criterion) => <div className={criterion.passed ? 'passed' : ''} key={criterion.id}>{criterion.passed ? <Check size={17}/> : <X size={17}/>}<p><strong>{criterion.label}</strong><small>{criterion.passed ? 'Demonstrated' : criterion.hint}</small></p></div>)}</div>{!assessment.passed && <details><summary>Compare with one worked example</summary><blockquote>“{lesson.practice.modelAnswer}”</blockquote><p className="field-help">Do not memorize it. Notice how it satisfies the rubric, then produce your own version.</p></details>}{assessment.passed && <div className="lesson-actions"><span className="notice good">This lesson now counts toward your mastery progress.</span>{hasNextLesson && <button className="button primary" onClick={nextLesson}>Next lesson <ArrowRight size={18}/></button>}</div>}</section>}
+        {assessment && <section className={`mastery-feedback ${assessment.passed ? 'passed' : 'retry'}`}><header><div><span className="eyebrow">Mastery result</span><h2>{assessment.passed ? 'Skill demonstrated' : 'Try it again'}</h2></div><strong className="mastery-score">{assessment.score}</strong></header><div className="criterion-results">{assessment.criteria.map((criterion) => <div className={criterion.passed ? 'passed' : ''} key={criterion.id}>{criterion.passed ? <Check size={17}/> : <X size={17}/>}<p><strong>{criterion.label}</strong><small>{criterion.passed ? 'Demonstrated' : criterion.hint}</small></p></div>)}</div>{!assessment.passed && <details><summary>Compare with one worked example</summary><blockquote>“{lesson.practice.modelAnswer}”</blockquote><p className="field-help">Do not memorize it. Notice how it satisfies the rubric, then produce your own version.</p></details>}{assessment.passed && <div className="lesson-actions"><span className="notice good">This lesson now counts toward your mastery progress.</span>{hasNextLesson && <button className="button primary" onClick={nextLesson}>Next lesson <ArrowRight size={18}/></button>}</div>}</section>}
       </div>}
 
       {note && <p className="notice" role="status">{note}</p>}

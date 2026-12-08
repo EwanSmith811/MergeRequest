@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DemoPicker } from '@/components/DemoPicker';
 import { env } from '@/lib/env';
@@ -5,5 +6,13 @@ import { listSeedProfiles } from '@/lib/store';
 
 export default async function DemoPage() {
   if (!env.demoLoginEnabled) notFound();
-  return <section className="section demo-page"><p className="kicker">&#47;&#47; DEMO ENVIRONMENT</p><h1 className="page-title">Choose a perspective.</h1><p className="lede">Use a fictional account to explore the full product loop. Every person and interaction in this environment is simulated.</p><DemoPicker profiles={await listSeedProfiles()}/></section>;
+  const profiles = await listSeedProfiles().catch(error => {
+    console.error('Demo profiles unavailable', error);
+    return [];
+  });
+  return <section className="section demo-page"><h1 className="page-title">Choose a demo profile</h1>
+    {profiles.length ? <><p className="lede">Explore the feed and practice messaging as one of these fictional people.</p>
+      <DemoPicker profiles={profiles}/></> : <><p className="lede">Demo profiles are unavailable. You can still try a conversation scene.</p>
+      <Link className="button primary" href="/trainer">Choose a scene</Link></>}
+  </section>;
 }

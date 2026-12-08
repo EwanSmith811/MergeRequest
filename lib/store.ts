@@ -113,11 +113,12 @@ export async function listSeedProfiles() {
   return (await listProfiles()).filter((profile) => profile.isSeed);
 }
 
-export async function listScenarios(): Promise<Scenario[]> {
+export async function listScenarios(userId?: string | null): Promise<Scenario[]> {
   const admin = getSupabaseAdmin();
   const currentDailyOrder = dailyChallengeOrder();
-  if (!admin) return [...demoScenarios, ...memory().generatedScenarios.values()].map((scenario) => ({ ...scenario, isDaily: scenario.kind === 'daily' && scenario.dailyOrder === currentDailyOrder }));
-  const full = await admin.from('scenarios').select('id,slug,title,persona,setting,summary,objective,persona_brief,opening_line,coach_focus,difficulty,daily_order,is_daily,scenario_kind,generated_by').order('daily_order');
+  if (!admin) return [...demoScenarios, ...Array.from(memory().generatedScenarios.values()).filter(scene => scene.generatedBy === userId)].map((scenario) => ({ ...scenario, isDaily: scenario.kind === 'daily' && scenario.dailyOrder === currentDailyOrder }));
+  const query = admin.from('scenarios').select('id,slug,title,persona,setting,summary,objective,persona_brief,opening_line,coach_focus,difficulty,daily_order,is_daily,scenario_kind,generated_by').order('daily_order').retry(false).abortSignal(AbortSignal.timeout(3000));
+  const full = await (userId ? query.or(`scenario_kind.neq.generated,generated_by.eq.${userId}`) : query.neq('scenario_kind', 'generated'));
   const legacy = full.error && ['42703', 'PGRST204'].includes(full.error.code ?? '')
     ? await admin.from('scenarios').select('id,slug,title,persona,setting,summary,objective,persona_brief,opening_line,coach_focus,difficulty,daily_order,is_daily').order('daily_order')
     : null;
@@ -127,35 +128,27 @@ export async function listScenarios(): Promise<Scenario[]> {
   return (data ?? []).map((value) => {
     const row = value as Record<string, unknown>;
     return {
-    id: String(row.id),
-    slug: String(row.slug),
-    title: String(row.title),
-    persona: String(row.persona),
-    setting: String(row.setting),
-    summary: String(row.summary),
-    objective: String(row.objective),
-    personaBrief: String(row.persona_brief),
-    openingLine: String(row.opening_line),
-    coachFocus: (row.coach_focus ?? []) as string[],
-    difficulty: Number(row.difficulty),
-    dailyOrder: row.daily_order === null || row.daily_order === undefined ? null : Number(row.daily_order),
-    kind: String(row.scenario_kind ?? 'daily') as Scenario['kind'],
+      id: String(row.id),
+      slug: String(row.slug),
+      title: String(row.title),
+      persona: String(row.persona),
+      setting: String(row.setting),
+      summary: String(row.summary),
+      objective: String(row.objective),
+      personaBrief: String(row.persona_brief),
+      openingLine: String(row.opening_line),
+      coachFocus: (row.coach_focus ?? []) as string[],
+      difficulty: Number(row.difficulty),
+      dailyOrder: row.daily_order === null || row.daily_order === undefined ? null : Number(row.daily_order),
+      kind: String(row.scenario_kind ?? 'daily') as Scenario['kind'],
       isDaily: String(row.scenario_kind ?? 'daily') === 'daily' && Number(row.daily_order) === currentDailyOrder,
       generatedBy: row.generated_by ? String(row.generated_by) : null
     };
   });
 }
 
-export async function listDailyScenarios() {
-  return (await listScenarios()).filter((scenario) => scenario.kind === 'daily').sort((a, b) => (a.dailyOrder ?? 99) - (b.dailyOrder ?? 99));
-}
-
-export async function listTrainingScenarios(userId?: string | null) {
-  return (await listScenarios()).filter((scenario) => scenario.kind === 'fixture' || (scenario.kind === 'generated' && Boolean(userId) && scenario.generatedBy === userId));
-}
-
-export async function getScenario(id: string) {
-  return (await listScenarios()).find((scenario) => scenario.id === id) ?? null;
+export async function getScenario(id: string, userId?: string | null) {
+  return (await listScenarios(userId)).find(scene => scene.id === id) ?? null;
 }
 
 export async function saveGeneratedScenario(userId: string, input: Omit<Scenario, 'id' | 'kind' | 'dailyOrder' | 'isDaily' | 'generatedBy'>) {
@@ -180,8 +173,9 @@ export async function listFeed(viewer: Viewer) {
   const mode = await getDataMode();
   return (await listProfiles())
     .filter((profile) => profile.id !== viewer.id)
-    .filter((profile) => viewer.isSeed ? includesByMode(profile.isSeed, mode) : profile.isSeed)
-    .filter((profile) => viewer.isSeed ? profile.visible : profile.isSeed)
+    .filter(profile => includesByMode(profile.isSeed, mode))
+    .filter(profile => !viewer.isSeed || profile.isSeed)
+    .filter(profile => profile.visible || (!viewer.isSeed && profile.isSeed))
     .filter((profile) => viewer.seeking.includes(profile.gender) && profile.seeking.includes(viewer.gender))
     .sort((a, b) => b.rating - a.rating);
 }
@@ -205,7 +199,7 @@ function memoryFeedUsage(viewer: Viewer) {
 }
 
 function feedTableMissing(error: { code?: string; message?: string }) {
-  return error.code === '42P01' || error.code === 'PGRST205' || Boolean(error.message?.includes('feed_actions'));
+  return error.code === '42P01' || error.code === 'PGRST205';
 }
 
 export async function getFeedUsage(viewer: Viewer): Promise<FeedUsage> {
@@ -230,7 +224,7 @@ export async function recordFeedAction(viewer: Viewer, targetUserId: string, act
   const admin = getSupabaseAdmin();
   if (admin) {
     const { error } = await admin.from('feed_actions').insert({ user_id: viewer.id, target_user_id: targetUserId, action, action_date: feedDateKey() });
-    if (!error) return getFeedUsage(viewer);
+    if (!error || error.code === '23505') return getFeedUsage(viewer);
     if (!feedTableMissing(error)) throw error;
   }
 
@@ -347,7 +341,7 @@ function mapSession(row: Record<string, unknown>): TrainerSession {
 }
 
 export async function createSession(userId: string | null, scenarioId: string, targetUserId: string | null) {
-  const scenario = await getScenario(scenarioId);
+  const scenario = await getScenario(scenarioId, userId);
   if (!scenario) throw new Error('Scenario not found');
   if (targetUserId && !(await getProfile(targetUserId))) throw new Error('Target profile not found');
   const admin = getSupabaseAdmin();
@@ -392,7 +386,15 @@ export async function finalizeSession(id: string, score: SessionScore) {
   const admin = getSupabaseAdmin();
   if (!admin) {
     const next = { ...session, score, status: 'scored' as const };
-    memory().sessions.set(id, next);
+    const store = memory();
+    store.sessions.set(id, next);
+    if (session.userId && !session.targetUserId) {
+      const recent = Array.from(store.sessions.values()).filter(item => item.userId === session.userId && !item.targetUserId && item.score)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10);
+      const rating = Math.round(recent.reduce((sum, item) => sum + item.score!.aura, 0) / recent.length);
+      const profile = await getProfile(session.userId);
+      store.profileOverrides.set(session.userId, { ...store.profileOverrides.get(session.userId), rating, tier: tierForRating(rating), visible: Boolean(profile?.visibilityOptIn) && rating >= 1200 });
+    }
     return next;
   }
   const { data, error } = await admin.from('sessions').update({ scores: score, status: 'scored', score_version: score.scoreVersion }).eq('id', id).select('*').single();

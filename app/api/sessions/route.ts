@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { env } from '@/lib/env';
 import { apiError } from '@/lib/http';
 import { createSession, getProfile, getSession, listFeed } from '@/lib/store';
 import { canAccessGuestSession, createGuestSessionToken, getViewer, guestCookieName } from '@/lib/viewer';
 
-const createSchema = z.object({ scenarioId: z.string().uuid(), targetUserId: z.string().uuid().nullable().optional() });
+const createSchema = z.object({ scenarioId: z.string().uuid(), targetUserId: z.string().uuid().nullable().optional(), ageConfirmed: z.boolean().optional() });
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,6 +24,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = createSchema.parse(await request.json());
     const viewer = await getViewer();
+    if (!viewer && !body.ageConfirmed) return NextResponse.json({ error: 'Confirm you are 18 or older before starting practice.' }, { status: 403 });
     if (viewer && !(await getProfile(viewer.id))?.ageVerified) return NextResponse.json({ error: 'Confirm your age once in Profile before starting practice.' }, { status: 403 });
     if (body.targetUserId) {
       if (!viewer) return NextResponse.json({ error: 'Sign in before practicing for a profile' }, { status: 401 });
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     }
     const session = await createSession(viewer?.id ?? null, body.scenarioId, body.targetUserId ?? null);
     const response = NextResponse.json({ session });
-    if (!viewer) response.cookies.set(guestCookieName(), await createGuestSessionToken(session.id), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' && !env.appUrl.startsWith('http://localhost'), maxAge: 10800, path: '/' });
+    if (!viewer) response.cookies.set(guestCookieName(), await createGuestSessionToken(session.id), { httpOnly: true, sameSite: 'lax', secure: request.nextUrl.protocol === 'https:', maxAge: 10800, path: '/' });
     return response;
   } catch (error) {
     return apiError(error);

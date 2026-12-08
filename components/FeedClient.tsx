@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, Heart, RotateCcw, Sparkles, X } from 'lucide-react';
 import type { FeedActionChoice, FeedUsage, Profile, Viewer } from '@/lib/types';
-import { addDemoMatch, clearDemoDatingStorage, syncDemoMatches } from '@/lib/demoMatches';
+import { addDemoMatch, clearDemoDatingStorage } from '@/lib/demoMatches';
 
 const SWIPE_EXIT_MS = 460;
 
@@ -48,9 +48,8 @@ export function FeedClient({ viewer, profiles, initialUsage }: { viewer: Viewer;
 
   useEffect(() => {
     const demoLikedIds = usage.likedIds.filter((targetId) => profiles.some((profile) => profile.id === targetId && profile.isSeed));
-    if (viewer.isSeed) demoLikedIds.forEach((targetId) => addDemoMatch(viewer.id, targetId));
-    else syncDemoMatches(viewer.id, demoLikedIds);
-  }, [profiles, usage.likedIds, viewer.id, viewer.isSeed]);
+    demoLikedIds.forEach(targetId => addDemoMatch(viewer.id, targetId));
+  }, [profiles, usage.likedIds, viewer.id]);
 
   const candidates = profiles.filter((profile) => !usage.seenIds.includes(profile.id));
   const current = candidates[0];
@@ -154,7 +153,7 @@ export function FeedClient({ viewer, profiles, initialUsage }: { viewer: Viewer;
   return <div className="swipe-feed">
     <header className="feed-status card">
       <div><span className="eyebrow">Daily swipe allowance</span><h2>{usage.remaining} of {usage.allowance} left</h2><p>Your <strong>{viewer.tier}</strong> rank sets today’s limit.</p></div>
-      <div className="swipe-budget" role="meter" aria-valuemin={0} aria-valuemax={usage.allowance} aria-valuenow={usage.remaining}><div style={{ width: `${(usage.remaining / usage.allowance) * 100}%` }}/></div>
+      <div className="swipe-budget" role="meter" aria-label="Daily swipes remaining" aria-valuemin={0} aria-valuemax={usage.allowance} aria-valuenow={usage.remaining}><div style={{ width: `${(usage.remaining / usage.allowance) * 100}%` }}/></div>
     </header>
 
     <div className="deck-area">

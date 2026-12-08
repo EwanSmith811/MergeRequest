@@ -6,14 +6,12 @@ The app runs immediately in deterministic mock mode. Add Supabase and OpenAI env
 
 ## Quick start
 
-1. Run `npm install`.
-2. Open `.env.local` and replace the placeholder values.
-3. Run the SQL in [Supabase setup](docs/SUPABASE_SETUP.md).
-4. Run `npm run seed` after Supabase is configured.
-5. Run `npm run dev`.
-6. Open `http://localhost:3000`.
+1. Use Node.js 24. Run `npm ci` and `npm run dev`.
+2. Open `http://localhost:3000`. Lessons, typed practice, and demo profiles work without keys.
 
-With blank Supabase and OpenAI keys, keep `LLM_MODE=mock`. The app uses an in-memory server store, 24 illustrated demo people, seven rotating daily challenges, deterministic persona responses, and deterministic transcript scoring.
+For persistent accounts, copy `.env.example` to `.env.local`, configure a reachable Supabase project, apply the [database setup](docs/SUPABASE_SETUP.md), and run `npm run seed` with those environment variables loaded. Configure a private random `DEMO_COOKIE_SECRET` for hosted sessions. Set a private `ADMIN_TOKEN` to enable administrative writes. Enable live AI or transcription by supplying the relevant OpenAI settings below.
+
+The local demo stores sessions in the running Node process. When a configured scenario database is unavailable, public practice offers a scripted, text-only session in the browser tab. Its score is temporary and does not update account progress.
 
 ## Environment values
 

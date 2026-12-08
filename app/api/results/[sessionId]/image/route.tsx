@@ -22,11 +22,11 @@ export async function GET(_: Request, context: { params: Promise<{ sessionId: st
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <span style={{ color: '#aaa096', fontSize: 26, letterSpacing: 5 }}>AURA SCORE</span>
         <span style={{ color: '#eaa079', fontSize: 194, fontWeight: 800, letterSpacing: -12 }}>{score.aura}</span>
-        <span style={{ display: 'flex', width: 'fit-content', padding: '13px 22px', borderRadius: 10, background: 'rgba(217,119,87,.12)', border: '2px solid rgba(217,119,87,.3)', color: '#f4cbaf', fontSize: 32 }}>{score.tier}</span>
+        <span style={{ display: 'flex', alignSelf: 'flex-start', padding: '13px 22px', borderRadius: 10, background: 'rgba(217,119,87,.12)', border: '2px solid rgba(217,119,87,.3)', color: '#f4cbaf', fontSize: 32 }}>{score.tier}</span>
       </div>
       <div style={{ display: 'flex', gap: 16 }}>{[['ICKS', score.ickCount], ['CURIOSITY', score.curiosity], ['RECOVERY', score.recovery]].map(([label, value]) => <div key={label} style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: 24, borderRadius: 14, background: '#1b1814', border: '2px solid rgba(255,248,238,.1)' }}><strong style={{ color: '#f2ece2', fontSize: 46 }}>{value}</strong><span style={{ color: '#887f76', fontSize: 19, letterSpacing: 2 }}>{label}</span></div>)}</div>
       <div style={{ display: 'flex', flexDirection: 'column', padding: 30, borderRadius: 14, background: '#1b1814', border: '2px solid rgba(255,248,238,.1)', fontSize: 32, lineHeight: 1.38 }}><span style={{ color: '#d97757', fontSize: 20, letterSpacing: 3 }}>REVIEW COMMENT · {score.lowlight.at}</span><span style={{ marginTop: 12 }}>&quot;{score.lowlight.quote}&quot;</span></div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#6f675f', fontSize: 20, letterSpacing: 2 }}><span>TRAIN · REVIEW · SHIP</span><span>merge-request.app</span></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#6f675f', fontSize: 20, letterSpacing: 2 }}><span>TRAIN · REVIEW · SHIP</span><span>Merge Request</span></div>
     </div>,
     { width: 1080, height: 1920 }
   );

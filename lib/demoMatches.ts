@@ -24,15 +24,6 @@ export function addDemoMatch(viewerId: string, targetId: string) {
   if (!ids.includes(targetId)) localStorage.setItem(`${matchesPrefix}${viewerId}`, JSON.stringify([...ids, targetId]));
 }
 
-export function syncDemoMatches(viewerId: string, targetIds: string[]) {
-  if (typeof window === 'undefined') return;
-  const next = [...new Set(targetIds)];
-  const nextSet = new Set(next);
-  readDemoMatchIds(viewerId).filter((targetId) => !nextSet.has(targetId)).forEach((targetId) => clearDmPractice(viewerId, targetId));
-  if (next.length) localStorage.setItem(`${matchesPrefix}${viewerId}`, JSON.stringify(next));
-  else localStorage.removeItem(`${matchesPrefix}${viewerId}`);
-}
-
 export function hasDemoMatch(viewerId: string, targetId: string) {
   return readDemoMatchIds(viewerId).includes(targetId);
 }

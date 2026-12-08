@@ -10,8 +10,15 @@ export function ResultActions({ sessionId, score, targetUserId, simulatedTarget 
   const [note, setNote] = useState('');
   async function share() {
     const text = `I scored ${score.aura} Aura and hit ${score.tier} on Merge Request. Peak cringe (${score.lowlight.at}): "${score.lowlight.quote}"`;
-    if (navigator.share) await navigator.share({ title: 'My Merge Request result', text, url: window.location.href });
-    else { await navigator.clipboard.writeText(`${text} ${window.location.href}`); setNote('Result copied to clipboard.'); }
+    try {
+      if (navigator.share) await navigator.share({ title: 'My Merge Request result', text, url: window.location.href });
+      else {
+        await navigator.clipboard.writeText(`${text} ${window.location.href}`);
+        setNote('Result copied to clipboard.');
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setNote('Copy the page address to share this result.');
+    }
   }
   async function sendIntro() {
     const response = await fetch('/api/intros', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId, opener }) });

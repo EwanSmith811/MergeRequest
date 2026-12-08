@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     if (!file.size) throw new Error('The audio recording is empty');
     if (file.size > 8_000_000) return NextResponse.json({ error: 'Audio must be smaller than 8 MB' }, { status: 413 });
     if (file.type && !file.type.startsWith('audio/')) return NextResponse.json({ error: 'The upload must be an audio recording' }, { status: 415 });
-    const scenario = await getScenario(session.scenarioId);
+    const scenario = await getScenario(session.scenarioId, session.userId);
     if (!scenario) return NextResponse.json({ error: 'The conversation scenario could not be found' }, { status: 404 });
     return NextResponse.json(await transcribeAudio(file, buildTranscriptionPrompt(scenario, session.transcript)));
   } catch (error) {

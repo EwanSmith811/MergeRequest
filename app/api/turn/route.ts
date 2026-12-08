@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     if (!session || session.status !== 'active') return NextResponse.json({ error: 'Session is not active' }, { status: 409 });
     const viewer = await getViewer();
     if (session.userId ? viewer?.id !== session.userId : !(await canAccessGuestSession(session.id))) return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
-    const scenario = await getScenario(session.scenarioId);
+    const scenario = await getScenario(session.scenarioId, session.userId);
     if (!scenario) throw new Error('Scenario not found');
     if (scenario.kind === 'daily' && Date.now() - new Date(session.createdAt).getTime() >= 120_000) return NextResponse.json({ error: 'Time is up for today’s challenge.' }, { status: 409 });
     const target = session.targetUserId ? await getProfile(session.targetUserId) : null;

@@ -1,8 +1,13 @@
 import { TrainerClient } from '@/components/TrainerClient';
-import { listTrainingScenarios } from '@/lib/store';
+import { getPracticeCatalog } from '@/lib/practiceCatalog';
 import { getViewer } from '@/lib/viewer';
+import { env } from '@/lib/env';
 
 export default async function TrainerPage() {
   const viewer = await getViewer();
-  return <section className="section training-page"><div className="training-page-heading"><p className="kicker">&#47;&#47; PRACTICE ENVIRONMENT</p><p>Checkout a stable scenario or generate a fresh branch.</p></div><TrainerClient scenarios={await listTrainingScenarios(viewer?.id)} allowGenerate/></section>;
+  const { scenarios, previewOnly } = await getPracticeCatalog(viewer?.id);
+  return <section className="section training-page">
+    <h1 className="page-title">Practice scenes</h1>
+    <TrainerClient scenarios={scenarios.filter(scene => scene.kind !== 'daily')} allowGenerate={Boolean(viewer) && !previewOnly} guest={!viewer || previewOnly} previewOnly={previewOnly} voiceEnabled={Boolean(env.openaiKey) && !previewOnly}/>
+  </section>;
 }

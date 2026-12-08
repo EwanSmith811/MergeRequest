@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { listScenarios } from '@/lib/store';
+import { getPracticeCatalog } from '@/lib/practiceCatalog';
+import { getViewer } from '@/lib/viewer';
 
 export async function GET() {
-  return NextResponse.json({ scenarios: await listScenarios() });
+  const viewer = await getViewer();
+  return NextResponse.json(await getPracticeCatalog(viewer?.id));
 }

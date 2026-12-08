@@ -64,43 +64,45 @@ export function AuthClient({ url, anonKey, appUrl, initialMode = 'signin', initi
     if (mode === 'signup' && !displayName.trim()) return setNotice({ kind: 'bad', text: 'Add the name you want shown in Merge Request.' });
 
     setBusy('submit');
-    if (mode === 'signin') {
-      const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
-      if (error) {
-        setNotice({ kind: 'bad', text: friendlyAuthError(error.message) });
-        setBusy('');
+    try {
+      if (mode === 'signin') {
+        const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+        if (error) {
+          setNotice({ kind: 'bad', text: friendlyAuthError(error.message) });
+          return;
+        }
+        if (await bootstrap()) {
+          router.replace('/start');
+          router.refresh();
+        }
         return;
       }
-      if (await bootstrap()) {
-        router.replace('/start');
-        router.refresh();
-      }
-      setBusy('');
-      return;
-    }
 
-    const { data, error } = await supabase.auth.signUp({
-      email: cleanEmail,
-      password,
-      options: {
-        emailRedirectTo: callbackUrl(),
-        data: { display_name: displayName.trim(), gender, seeking: [seeking] }
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          emailRedirectTo: callbackUrl(),
+          data: { display_name: displayName.trim(), gender, seeking: [seeking] }
+        }
+      });
+      if (error) {
+        setNotice({ kind: 'bad', text: friendlyAuthError(error.message) });
+        return;
       }
-    });
-    if (error) {
-      setNotice({ kind: 'bad', text: friendlyAuthError(error.message) });
+      if (data.session) {
+        if (await bootstrap()) {
+          router.replace('/onboarding');
+          router.refresh();
+        }
+      } else {
+        setNotice({ kind: 'good', text: `Confirmation sent to ${cleanEmail}. Open it on this device to finish creating your account.` });
+      }
+    } catch {
+      setNotice({ kind: 'bad', text: 'Account services could not be reached. Please try again.' });
+    } finally {
       setBusy('');
-      return;
     }
-    if (data.session) {
-      if (await bootstrap()) {
-        router.replace('/onboarding');
-        router.refresh();
-      }
-    } else {
-      setNotice({ kind: 'good', text: `Confirmation sent to ${cleanEmail}. Open it on this device to finish creating your account.` });
-    }
-    setBusy('');
   }
 
   async function resetPassword() {
@@ -110,11 +112,16 @@ export function AuthClient({ url, anonKey, appUrl, initialMode = 'signin', initi
     if (!cleanEmail) return setNotice({ kind: 'bad', text: 'Enter your email first, then request a reset link.' });
     setBusy('reset');
     setNotice(null);
-    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo: callbackUrl('/auth/reset') });
-    setNotice(error
-      ? { kind: 'bad', text: friendlyAuthError(error.message) }
-      : { kind: 'good', text: `Password reset sent to ${cleanEmail}.` });
-    setBusy('');
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo: callbackUrl('/auth/reset') });
+      setNotice(error
+        ? { kind: 'bad', text: friendlyAuthError(error.message) }
+        : { kind: 'good', text: `Password reset sent to ${cleanEmail}.` });
+    } catch {
+      setNotice({ kind: 'bad', text: 'The reset email could not be requested. Please try again.' });
+    } finally {
+      setBusy('');
+    }
   }
 
   const submitting = busy === 'submit';

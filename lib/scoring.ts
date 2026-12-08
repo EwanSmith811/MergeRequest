@@ -26,7 +26,8 @@ export function mockScore(transcript: TranscriptTurn[], vibe: number): SessionSc
   const recovery = Math.max(0, Math.min(100, Math.round(vibe * 0.7 + metrics.balance * 0.3)));
   const aura = Math.max(0, Math.min(2000, Math.round(vibe * 10 + metrics.curiosity * 5 + metrics.balance * 5 - ickCount * 60)));
   const lowlightTurn = [...userTurns].sort((a, b) => words(b.text).length - words(a.text).length)[0];
-  const at = lowlightTurn ? `0:${String(Math.min(59, Math.round(lowlightTurn.at / 1000))).padStart(2, '0')}` : '0:00';
+  const seconds = Math.max(0, Math.floor((lowlightTurn?.at ?? 0) / 1000));
+  const at = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return {
     aura,
     yapRatio: Number(metrics.yapRatio.toFixed(2)),

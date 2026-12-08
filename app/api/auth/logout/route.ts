@@ -10,7 +10,7 @@ export async function POST() {
     const client = createServerClient(env.supabaseUrl, env.supabaseAnonKey, { cookies: { getAll: () => cookieStore.getAll(), setAll: (values) => values.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } });
     await client.auth.signOut();
   }
-  const response = NextResponse.redirect(new URL('/', env.appUrl), 303);
+  const response = new NextResponse(null, { status: 303, headers: { Location: '/' } });
   response.cookies.delete(demoCookieName());
   return response;
 }

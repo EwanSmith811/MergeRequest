@@ -2,30 +2,40 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, CalendarDays, Dumbbell, Heart, MessageCircle } from 'lucide-react';
+import { BookOpen, CalendarDays, Heart, MessageCircle, MessagesSquare } from 'lucide-react';
 import type { Viewer } from '@/lib/types';
-import { ThemeToggle } from '@/components/ThemeToggle';
+import { ThemeToggle } from './ThemeToggle';
 
-export function AppNav({ viewer, feedLocked = false }: { viewer: Viewer | null; feedLocked?: boolean }) {
+const links = [
+  { href: '/course', label: 'Lessons', icon: BookOpen, paths: ['/course'] },
+  { href: '/challenges', label: 'Daily', icon: CalendarDays, paths: ['/challenges'] },
+  { href: '/trainer', label: 'Practice', icon: MessagesSquare, paths: ['/trainer', '/practice'] },
+  { href: '/feed', label: 'Feed', icon: Heart, paths: ['/feed', '/profiles'] },
+  { href: '/matches', label: 'Chats', icon: MessageCircle, paths: ['/matches', '/dm-practice', '/intros'] }
+];
+
+export function AppNav({ viewer, accountsEnabled, demoEnabled }: { viewer: Viewer | null; accountsEnabled: boolean; demoEnabled: boolean }) {
   const pathname = usePathname();
-  const feedHref = feedLocked ? '/start?locked=feed' : '/feed';
-  const links = [
-    ['/course', 'Learn', BookOpen, ['/course']],
-    ['/challenges', 'Daily', CalendarDays, ['/challenges']],
-    ['/trainer', 'Train', Dumbbell, ['/trainer', '/practice']],
-    [feedHref, 'Feed', Heart, ['/feed', '/profiles']],
-    ['/matches', 'Chat', MessageCircle, ['/matches', '/dm-practice', '/intros']]
-  ] as const;
-  const active = (routes: readonly string[]) => routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
-  return <>
-    <header className="topbar">
-      <Link href="/" className="brand" aria-label="Merge Request home">
-        <span className="brand-mark"><img src="/merge-request-mark-dark.svg" alt=""/></span>
-        <span className="brand-copy"><strong className="brand-wordmark">MERGE REQUEST</strong><small>train · review · ship</small></span>
-      </Link>
-      <nav className="nav">{links.map(([href, label, , routes]) => { const selected = active(routes); return <Link className={selected ? 'active' : ''} href={href} key={label} aria-current={selected ? 'page' : undefined} aria-label={label === 'Feed' && feedLocked ? 'Feed locked—open setup requirements' : undefined}>{label}{label === 'Feed' && feedLocked ? <span className="nav-lock">Locked</span> : null}</Link>; })}{!viewer && <Link href="/demo">Demo login</Link>}</nav>
-      <div className="topbar-actions"><ThemeToggle/>{viewer ? <div className="demo-bar"><Link className="account-link" href="/profile" aria-label={`Open ${viewer.displayName}'s profile`}><strong>{viewer.displayName}</strong><span>{viewer.isSeed ? 'demo persona' : viewer.tier}</span></Link><form action={viewer.isSeed ? '/api/demo/logout' : '/api/auth/logout'} method="post"><button>Log out</button></form></div> : <Link className="button small" href="/auth?mode=signup">Create account</Link>}</div>
-    </header>
-    <nav className="bottom-nav">{links.map(([href, label, Icon, routes]) => { const selected = active(routes); return <Link className={selected ? 'active' : ''} href={href} key={label} aria-current={selected ? 'page' : undefined}><Icon size={18}/>{label === 'Feed' && feedLocked ? <span className="bottom-lock"/> : null}<br/>{label}</Link>; })}</nav>
-  </>;
+  return <header className="site-header">
+    <Link href="/" className="site-brand" aria-label="Merge Request home">
+      <img src="/merge-request-mark-dark.svg" alt="" width="25" height="25"/>
+      Merge Request
+    </Link>
+    <nav aria-label="Main navigation" className="site-nav">
+      {links.map(({ href, label, paths, icon: Icon }) => <Link key={href} href={href}
+        aria-current={paths.some(path => pathname === path || pathname.startsWith(path + '/')) ? 'page' : undefined}>
+        <Icon size={19}/>{label}
+      </Link>)}
+    </nav>
+    <div className="site-utilities">
+      <ThemeToggle/>
+      {viewer ? <>
+        <Link className="profile-link" href="/profile">{viewer.displayName}</Link>
+        <form action={viewer.isSeed ? '/api/demo/logout' : '/api/auth/logout'} method="post"><button className="utility-action">Log out</button></form>
+      </> : <>
+        {accountsEnabled && <Link className="profile-link" href="/auth">Sign in</Link>}
+        {demoEnabled && <Link className="utility-action" href="/demo">Try demo</Link>}
+      </>}
+    </div>
+  </header>;
 }
