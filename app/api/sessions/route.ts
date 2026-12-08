@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     }
     const session = await createSession(viewer?.id ?? null, body.scenarioId, body.targetUserId ?? null);
     const response = NextResponse.json({ session });
-    if (!viewer) response.cookies.set(guestCookieName(), await createGuestSessionToken(session.id), { httpOnly: true, sameSite: 'lax', secure: request.nextUrl.protocol === 'https:', maxAge: 10800, path: '/' });
+    if (!viewer) response.cookies.set(guestCookieName(session.id), await createGuestSessionToken(session.id), { httpOnly: true, sameSite: 'lax', secure: request.nextUrl.protocol === 'https:', maxAge: 10800, path: '/' });
     return response;
   } catch (error) {
     return apiError(error);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { createBrowserClient } from '@supabase/ssr';
+import { authClient } from '@/lib/authClient';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { friendlyAuthError, type AuthMode } from '@/lib/auth';
@@ -9,7 +9,7 @@ import type { Gender } from '@/lib/types';
 
 type Notice = { kind: 'good' | 'bad'; text: string } | null;
 
-export function AuthClient({ url, anonKey, appUrl, initialMode = 'signin', initialNotice = '' }: { url: string; anonKey: string; appUrl: string; initialMode?: AuthMode; initialNotice?: string }) {
+export function AuthClient({ initialMode = 'signin', initialNotice = '' }: { initialMode?: AuthMode; initialNotice?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
@@ -29,23 +29,8 @@ export function AuthClient({ url, anonKey, appUrl, initialMode = 'signin', initi
     setNotice(null);
   }
 
-  function client() {
-    if (!url || !anonKey) {
-      setNotice({ kind: 'bad', text: 'Supabase authentication is not configured for this environment.' });
-      return null;
-    }
-    return createBrowserClient(url, anonKey);
-  }
-
-  function callbackUrl(next?: string) {
-    const origin = typeof window === 'undefined' ? appUrl : window.location.origin;
-    const callback = new URL('/auth/callback', origin);
-    if (next) callback.searchParams.set('next', next);
-    return callback.toString();
-  }
-
   async function bootstrap() {
-    const response = await fetch('/api/auth/bootstrap', { method: 'POST' });
+    const response = await fetch('/api/auth/bootstrap', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gender, seeking: [seeking] }) });
     if (response.ok) return true;
     const payload = await response.json().catch(() => ({})) as { error?: string };
     setNotice({ kind: 'bad', text: payload.error || 'Your profile could not be prepared. Please try again.' });
@@ -55,8 +40,6 @@ export function AuthClient({ url, anonKey, appUrl, initialMode = 'signin', initi
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
-    const supabase = client();
-    if (!supabase) return;
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) return setNotice({ kind: 'bad', text: 'Enter your email and password.' });
     if (mode === 'signup' && password.length < 8) return setNotice({ kind: 'bad', text: 'Use a password with at least 8 characters.' });
@@ -66,9 +49,9 @@ export function AuthClient({ url, anonKey, appUrl, initialMode = 'signin', initi
     setBusy('submit');
     try {
       if (mode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+        const { error } = await authClient.signIn.email({ email: cleanEmail, password });
         if (error) {
-          setNotice({ kind: 'bad', text: friendlyAuthError(error.message) });
+          setNotice({ kind: 'bad', text: friendlyAuthError(error.message ?? '') });
           return;
         }
         if (await bootstrap()) {
@@ -78,19 +61,12 @@ export function AuthClient({ url, anonKey, appUrl, initialMode = 'signin', initi
         return;
       }
 
-      const { data, error } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: {
-          emailRedirectTo: callbackUrl(),
-          data: { display_name: displayName.trim(), gender, seeking: [seeking] }
-        }
-      });
+      const { data, error } = await authClient.signUp.email({ email: cleanEmail, password, name: displayName.trim() });
       if (error) {
-        setNotice({ kind: 'bad', text: friendlyAuthError(error.message) });
+        setNotice({ kind: 'bad', text: friendlyAuthError(error.message ?? '') });
         return;
       }
-      if (data.session) {
+      if (data?.token) {
         if (await bootstrap()) {
           router.replace('/onboarding');
           router.refresh();
@@ -105,23 +81,8 @@ export function AuthClient({ url, anonKey, appUrl, initialMode = 'signin', initi
     }
   }
 
-  async function resetPassword() {
-    const supabase = client();
-    if (!supabase) return;
-    const cleanEmail = email.trim();
-    if (!cleanEmail) return setNotice({ kind: 'bad', text: 'Enter your email first, then request a reset link.' });
-    setBusy('reset');
-    setNotice(null);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo: callbackUrl('/auth/reset') });
-      setNotice(error
-        ? { kind: 'bad', text: friendlyAuthError(error.message) }
-        : { kind: 'good', text: `Password reset sent to ${cleanEmail}.` });
-    } catch {
-      setNotice({ kind: 'bad', text: 'The reset email could not be requested. Please try again.' });
-    } finally {
-      setBusy('');
-    }
+  function resetPassword() {
+    router.push('/auth/reset');
   }
 
   const submitting = busy === 'submit';

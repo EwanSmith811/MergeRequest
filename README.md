@@ -2,14 +2,14 @@
 
 Merge Request is a full-stack social-skills course, text and spoken AI Trainer, transparent Aura scoring system, and practice-gated dating feed. Aura is the score currency. It is not the app name.
 
-The app runs immediately in deterministic mock mode. Add Supabase and OpenAI environment values to activate persistence, real auth, live AI persona turns, AI scoring, and audio transcription fallback.
+The app runs immediately in deterministic mock mode. Add Neon and OpenAI environment values to activate persistence, real auth, live AI persona turns, AI scoring, and audio transcription fallback.
 
 ## Quick start
 
 1. Use Node.js 24. Run `npm ci` and `npm run dev`.
 2. Open `http://localhost:3000`. Lessons, typed practice, and demo profiles work without keys.
 
-For persistent accounts, copy `.env.example` to `.env.local`, configure a reachable Supabase project, apply the [database setup](docs/SUPABASE_SETUP.md), and run `npm run seed` with those environment variables loaded. Configure a private random `DEMO_COOKIE_SECRET` for hosted sessions. Set a private `ADMIN_TOKEN` to enable administrative writes. Enable live AI or transcription by supplying the relevant OpenAI settings below.
+For persistent accounts, connect Vercel’s Neon integration with managed auth enabled. Follow the [database setup](docs/NEON_SETUP.md) to migrate a new database, restore an existing backup, or load demo fixtures. Set a private `DEMO_COOKIE_SECRET` for hosted practice and an `ADMIN_TOKEN` for administrative writes.
 
 The local demo stores sessions in the running Node process. When a configured scenario database is unavailable, public practice offers a scripted, text-only session in the browser tab. Its score is temporary and does not update account progress.
 
@@ -17,9 +17,9 @@ The local demo stores sessions in the running Node process. When a configured sc
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase browser key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only database key |
+| `DATABASE_URL` | Server-only Neon Postgres connection string |
+| `NEON_AUTH_BASE_URL` | Managed Neon Auth endpoint |
+| `NEON_AUTH_COOKIE_SECRET` | Independent random session-signing secret of at least 32 characters |
 | `OPENAI_API_KEY` | Server-only live Trainer and transcription key |
 | `OPENAI_MODEL` | Structured persona and judge model, default `gpt-5-mini` |
 | `OPENAI_TRANSCRIBE_MODEL` | Spoken-reply transcription model, default `gpt-4o-mini-transcribe` |
@@ -31,7 +31,6 @@ The local demo stores sessions in the running Node process. When a configured sc
 | `DEMO_LOGIN_ENABLED` | Enables or disables the seed persona picker |
 | `DEMO_COOKIE_SECRET` | Signs httpOnly seed and guest-session cookies |
 | `ADMIN_TOKEN` | Protects runtime data-mode changes |
-| `NEXT_PUBLIC_APP_URL` | Public app origin used by auth callbacks |
 
 ## Implemented product areas
 
@@ -56,8 +55,8 @@ The local demo stores sessions in the running Node process. When a configured sc
 - Profile editing and visibility opt-in
 - Target-profile practice gate before an opener can be released
 - Intro acceptance, match creation, and authorized messaging
-- Supabase Auth magic-link path for real accounts
-- SQL schema, constraints, RLS, Realtime messages, migration, and idempotent seed command
+- Neon Auth email and password accounts with email-code recovery
+- SQL schema, constraints, RLS, participant-only message polling, migration, and idempotent seed command
 - Public scoring rubric and 18+ gate before a first Trainer rep
 
 ## Important routes
@@ -75,7 +74,7 @@ The local demo stores sessions in the running Node process. When a configured sc
 - `/profile`: profile and visibility controls
 - `/rubric`: published transcript-only scoring rubric
 - `/admin`: runtime data mode
-- `/auth`: real Supabase account
+- `/auth`: Neon account sign-in
 
 ## Verification
 
@@ -88,7 +87,7 @@ npm run build
 
 ## Documentation
 
-- [Supabase SQL and setup](docs/SUPABASE_SETUP.md)
+- [Neon database and account setup](docs/NEON_SETUP.md)
 - [Implementation status and verification](docs/IMPLEMENTATION_STATUS.md)
 - [Preserved source handoff](docs/MERGE_REQUEST_SOURCE_HANDOFF_SPEC.md)
 - [Current-state comparison](docs/CURRENT_STATE_AND_IMPROVEMENT_PLAN.md)

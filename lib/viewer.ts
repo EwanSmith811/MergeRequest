@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { cache } from 'react';
-import { createServerClient } from '@supabase/ssr';
+import { neonAuth } from '@/lib/neonAuth';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { getProfile } from '@/lib/store';
-import { env, hasSupabase } from '@/lib/env';
-import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { env, hasDatabase } from '@/lib/env';
+import { database } from '@/lib/database';
 import { tierForRating } from '@/lib/tiers';
 import type { Gender, TierName, Viewer } from '@/lib/types';
 
@@ -17,7 +17,7 @@ function signingKey() {
   if (env.demoCookieSecret && !env.demoCookieSecret.startsWith('replace-with-')) {
     return new TextEncoder().encode(env.demoCookieSecret);
   }
-  if (process.env.VERCEL || hasSupabase()) throw new Error('Session signing is unavailable. Configure DEMO_COOKIE_SECRET on the server.');
+  if (process.env.VERCEL || hasDatabase()) throw new Error('Session signing is unavailable. Configure DEMO_COOKIE_SECRET on the server.');
   return state.mergeRequestSigningKey ??= randomBytes(32);
 }
 
@@ -45,8 +45,8 @@ export function demoCookieName() {
   return COOKIE_NAME;
 }
 
-export function guestCookieName() {
-  return GUEST_COOKIE_NAME;
+export function guestCookieName(sessionId: string) {
+  return `${GUEST_COOKIE_NAME}_${sessionId}`;
 }
 
 export async function createGuestSessionToken(sessionId: string) {
@@ -54,7 +54,8 @@ export async function createGuestSessionToken(sessionId: string) {
 }
 
 export async function canAccessGuestSession(sessionId: string) {
-  const token = (await cookies()).get(GUEST_COOKIE_NAME)?.value;
+  const jar = await cookies();
+  const token = jar.get(guestCookieName(sessionId))?.value ?? jar.get(GUEST_COOKIE_NAME)?.value;
   if (!token) return false;
   try {
     const { payload } = await jwtVerify(token, signingKey());
@@ -65,26 +66,14 @@ export async function canAccessGuestSession(sessionId: string) {
 }
 
 async function getRealViewer(): Promise<Viewer | null> {
-  if (!hasSupabase()) return null;
-  const cookieStore = await cookies();
-  const client = createServerClient(env.supabaseUrl, env.supabaseAnonKey, {
-    cookies: {
-      getAll: () => cookieStore.getAll(),
-      setAll: (values) => {
-        try {
-          values.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
-        } catch {
-          return;
-        }
-      }
-    }
-  });
-  const { data } = await client.auth.getUser();
-  if (!data.user) return null;
-  const admin = getSupabaseAdmin();
-  if (!admin) return null;
-  const { data: row } = await admin.from('users').select('id,display_name,gender,seeking,rating,tier,is_seed').eq('auth_id', data.user.id).maybeSingle();
-  if (!row || row.is_seed) return null;
+  const auth = neonAuth();
+  const sql = database();
+  if (!auth || !sql) return null;
+  const session = await auth.getSession();
+  if (!session.data?.user) return null;
+  const [row] = await sql`select id,display_name,gender,seeking,rating,tier,is_seed from users
+    where auth_id = ${session.data.user.id} and not is_seed`;
+  if (!row) return null;
   return {
     id: String(row.id),
     displayName: String(row.display_name),
@@ -97,20 +86,6 @@ async function getRealViewer(): Promise<Viewer | null> {
 }
 
 async function getSeedViewer(userId: string): Promise<Viewer | null> {
-  const admin = getSupabaseAdmin();
-  if (admin) {
-    const { data: row } = await admin.from('users').select('id,display_name,gender,seeking,rating,tier,is_seed').eq('id', userId).eq('is_seed', true).maybeSingle();
-    if (!row) return null;
-    return {
-      id: String(row.id),
-      displayName: String(row.display_name),
-      gender: row.gender as Gender,
-      seeking: (row.seeking ?? []) as Gender[],
-      rating: Number(row.rating),
-      tier: row.tier as TierName,
-      isSeed: true
-    };
-  }
   const profile = await getProfile(userId);
   if (!profile?.isSeed) return null;
   return { id: profile.id, displayName: profile.displayName, gender: profile.gender, seeking: profile.seeking, rating: profile.rating, tier: tierForRating(profile.rating), isSeed: true };

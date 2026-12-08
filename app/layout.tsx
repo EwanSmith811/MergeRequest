@@ -6,7 +6,9 @@ import '@/app/globals.css';
 import '@/app/studio.css';
 import { AppNav } from '@/components/AppNav';
 import { getViewer } from '@/lib/viewer';
-import { env, hasSupabase } from '@/lib/env';
+import { env, accountsEnabled } from '@/lib/env';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: { default: 'Merge Request · Conversation practice', template: '%s · Merge Request' },
@@ -22,10 +24,10 @@ const themeScript = `try {const t=localStorage.getItem('merge-request-theme') ==
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const viewer = await getViewer();
-  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head>
+  return <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head>
     <body><div className="shell">
       <a className="skip-link" href="#content">Skip to content</a>
-      <AppNav viewer={viewer} accountsEnabled={hasSupabase()} demoEnabled={env.demoLoginEnabled}/>
+      <AppNav viewer={viewer} accountsEnabled={accountsEnabled()} demoEnabled={env.demoLoginEnabled}/>
       <main id="content">{children}</main>
     </div></body></html>;
 }

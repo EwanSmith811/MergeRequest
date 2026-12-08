@@ -1,32 +1,17 @@
 import { normalizeAuthMetadata } from '@/lib/auth';
-import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { database } from '@/lib/database';
 
-type AuthUser = {
-  id: string;
-  email?: string;
-  user_metadata?: Record<string, unknown>;
-};
-
-export async function ensureAuthProfile(user: AuthUser) {
-  const admin = getSupabaseAdmin();
-  if (!admin) return null;
-
-  const metadata = normalizeAuthMetadata(user.user_metadata, user.email);
-  const { data: inserted, error } = await admin.from('users').upsert({
-    auth_id: user.id, display_name: metadata.displayName, gender: metadata.gender,
-    seeking: metadata.seeking, is_seed: false
-  }, { onConflict: 'auth_id', ignoreDuplicates: true }).select('id').maybeSingle();
-  if (error) return null;
-  const row = inserted ?? (await admin.from('users').select('id').eq('auth_id', user.id).maybeSingle()).data;
-  if (!row) return null;
-
-  const { error: profileError } = await admin.from('profiles').upsert({
-    user_id: row.id,
-    bio: '',
-    interests: [],
-    visible: false,
-    visibility_opt_in: false
-  }, { onConflict: 'user_id', ignoreDuplicates: true });
-
-  return profileError ? null : { id: String(row.id), created: Boolean(inserted) };
+export async function ensureAuthProfile(user: { id: string; name: string; email: string }, preferences?: Record<string, unknown>) {
+  const sql = database();
+  if (!sql) throw new Error('Account storage is unavailable.');
+  const metadata = normalizeAuthMetadata({ ...preferences, display_name: user.name }, user.email);
+  return sql.begin(async tx => {
+    const [inserted] = await tx`insert into users (auth_id, display_name, gender, seeking)
+      values (${user.id}, ${metadata.displayName}, ${metadata.gender}, ${'{' + metadata.seeking.join(',') + '}'}::gender_t[])
+      on conflict (auth_id) do nothing returning id`;
+    const row = inserted ?? (await tx`select id from users where auth_id = ${user.id} and not is_seed`)[0];
+    if (!row) throw new Error('Account profile unavailable.');
+    await tx`insert into profiles (user_id) values (${row.id}) on conflict do nothing`;
+    return { id: String(row.id), created: Boolean(inserted) };
+  });
 }

@@ -1,4 +1,4 @@
-export const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024;
+export const MAX_PROFILE_PHOTO_BYTES = 4 * 1024 * 1024;
 
 export const PROFILE_PHOTO_TYPES = {
   'image/jpeg': 'jpg',

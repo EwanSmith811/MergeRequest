@@ -1,5 +1,8 @@
 'use client';
 
+import { MAX_PROFILE_PHOTO_BYTES } from '@/lib/profilePhoto';
+import { ProfilePhoto } from '@/components/ProfilePhoto';
+
 import { ImagePlus, MapPin, Minus, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -14,7 +17,7 @@ const promptOptions = [
   'My simple pleasures', 'The hallmark of a good relationship is', 'I am looking for',
   'The best way to ask me out is', 'A random fact I love', 'My most irrational fear'
 ];
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
 type PhotoDraft = { id: string; url: string; file?: File };
 
 function parseInterests(value: string) {
@@ -45,7 +48,7 @@ export function ProfileActions({ profile, onboarding = false }: { profile: Profi
   const [seeking, setSeeking] = useState<Gender[]>(profile.seeking);
   const [bio, setBio] = useState(profile.bio);
   const [interests, setInterests] = useState(profile.interests.join(', '));
-  const [photos, setPhotos] = useState<PhotoDraft[]>((profile.photos.length ? profile.photos : [profile.photoUrl]).map((url) => ({ id: url, url })));
+  const [photos, setPhotos] = useState<PhotoDraft[]>(profile.photos.map((url) => ({ id: url, url })));
   const [prompts, setPrompts] = useState<ProfilePrompt[]>(initialPrompts(profile));
   const [age, setAge] = useState(profile.age?.toString() ?? '');
   const [pronouns, setPronouns] = useState(profile.pronouns);
@@ -77,7 +80,7 @@ export function ProfileActions({ profile, onboarding = false }: { profile: Profi
     if (!file) return;
     if (photos.length >= 6) return setNote({ kind: 'bad', text: 'Your profile can have up to six photos.' });
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return setNote({ kind: 'bad', text: 'Use a JPG, PNG, or WebP image.' });
-    if (file.size > MAX_PHOTO_BYTES) return setNote({ kind: 'bad', text: 'Each photo must be smaller than 5 MB.' });
+    if (file.size > MAX_PROFILE_PHOTO_BYTES) return setNote({ kind: 'bad', text: 'Each photo must be smaller than 4 MB.' });
     const url = URL.createObjectURL(file);
     objectUrls.current.add(url);
     setPhotos((current) => [...current, { id: crypto.randomUUID(), url, file }]);
@@ -156,8 +159,8 @@ export function ProfileActions({ profile, onboarding = false }: { profile: Profi
 
     <section className="profile-edit-section">
       <div className="profile-edit-heading"><span>1</span><div><h3>Your photos <small>1 required</small></h3><p>Lead with a clear photo. Add up to six to show more of your life.</p></div></div>
-      <div className="profile-photo-grid">{photos.map((photo, index) => <div className="profile-photo-slot filled" key={photo.id}><img src={photo.url} alt={`Profile photo ${index + 1}`}/><button type="button" onClick={() => removePhoto(index)} aria-label={`Remove photo ${index + 1}`}><Minus size={15}/></button>{index === 0 && <span>Primary</span>}</div>)}{photos.length < 6 && <label className="profile-photo-slot add" htmlFor={photoInputId}><ImagePlus/><span>Add photo</span><input id={photoInputId} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { choosePhoto(event.target.files?.[0]); event.target.value = ''; }}/></label>}</div>
-      <p className="field-help"><Upload size={13}/> JPG, PNG, or WebP. Maximum 5 MB each.</p>
+      <div className="profile-photo-grid">{photos.map((photo, index) => <div className="profile-photo-slot filled" key={photo.id}><ProfilePhoto fallback={profile.photoUrl} src={photo.url} alt={`Profile photo ${index + 1}`}/>{!profile.isSeed && <button type="button" onClick={() => removePhoto(index)} aria-label={`Remove photo ${index + 1}`}><Minus size={15}/></button>}{index === 0 && <span>Primary</span>}</div>)}{!profile.isSeed && photos.length < 6 && <label className="profile-photo-slot add" htmlFor={photoInputId}><ImagePlus/><span>Add photo</span><input id={photoInputId} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { choosePhoto(event.target.files?.[0]); event.target.value = ''; }}/></label>}</div>
+      <p className="field-help"><Upload size={13}/> JPG, PNG, or WebP. Maximum 4 MB each.</p>
     </section>
 
     <section className="profile-edit-section">

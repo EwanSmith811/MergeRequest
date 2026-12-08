@@ -2776,6 +2776,20 @@ html[data-theme='dark'] .theme-icon-moon {
   object-fit: cover;
 }
 
+.dating-profile-cover > div {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 5rem 1.3rem 1.2rem;
+  color: white;
+  background: linear-gradient(transparent, rgba(20, 17, 14, 0.92));
+}
+
+.dating-profile-cover h1 {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 3rem);
+}
+
+.dating-profile-cover span,
 .demo-profile-note {
   display: flex;
   gap: 0.35rem;

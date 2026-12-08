@@ -1,7 +1,4 @@
 export const env = {
-  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
-  supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
-  supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
   openaiKey: process.env.OPENAI_API_KEY ?? '',
   openaiModel: process.env.OPENAI_MODEL || 'gpt-5-mini',
   transcribeModel: process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-transcribe',
@@ -14,13 +11,16 @@ export const env = {
   demoLoginEnabled: process.env.DEMO_LOGIN_ENABLED !== 'false',
   demoCookieSecret: process.env.DEMO_COOKIE_SECRET?.trim() || '',
   adminToken: process.env.ADMIN_TOKEN?.trim() || '',
-  appUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   dailyChallengeStartDate: process.env.DAILY_CHALLENGE_START_DATE || '2026-07-19',
   dailyChallengeTimeZone: process.env.DAILY_CHALLENGE_TIME_ZONE || 'America/Chicago'
 };
 
-export function hasSupabase() {
-  return Boolean(env.supabaseUrl && env.supabaseAnonKey && env.supabaseServiceKey);
+export function hasDatabase() {
+  return Boolean(process.env.DATABASE_URL);
+}
+
+export function accountsEnabled() {
+  return hasDatabase() && Boolean(process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_COOKIE_SECRET);
 }
 
 export function hasLiveAI() {

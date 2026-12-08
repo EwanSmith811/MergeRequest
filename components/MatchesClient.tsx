@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Send } from 'lucide-react';
-import { createBrowserClient } from '@supabase/ssr';
 import type { Match, MatchMessage, Profile, Viewer } from '@/lib/types';
 
-export function MatchesClient({ matches, viewer, profiles, supabaseUrl, supabaseAnonKey }: { matches: Match[]; viewer: Viewer; profiles: Profile[]; supabaseUrl: string; supabaseAnonKey: string }) {
+export function MatchesClient({ matches, viewer, profiles }: { matches: Match[]; viewer: Viewer; profiles: Profile[] }) {
   const [activeId, setActiveId] = useState(matches[0]?.id ?? '');
   const [messages, setMessages] = useState<MatchMessage[]>([]);
   const [body, setBody] = useState('');
@@ -13,7 +12,6 @@ export function MatchesClient({ matches, viewer, profiles, supabaseUrl, supabase
   const [error, setError] = useState('');
   const active = matches.find((match) => match.id === activeId);
   const other = useMemo(() => active ? profiles.find((profile) => profile.id === (active.aUserId === viewer.id ? active.bUserId : active.aUserId)) : null, [active, profiles, viewer.id]);
-  const realtime = useMemo(() => supabaseUrl && supabaseAnonKey ? createBrowserClient(supabaseUrl, supabaseAnonKey) : null, [supabaseUrl, supabaseAnonKey]);
   useEffect(() => {
     if (!activeId) return;
     let mounted = true;
@@ -22,7 +20,7 @@ export function MatchesClient({ matches, viewer, profiles, supabaseUrl, supabase
         const response = await fetch(`/api/matches/${activeId}/messages`);
         if (!response.ok) throw new Error();
         const data = await response.json();
-        if (mounted) setMessages(data.messages);
+        if (mounted) { setMessages(data.messages); setError(''); }
       } catch {
         if (mounted) setError('Could not refresh messages. Reconnecting…');
       }
@@ -31,14 +29,6 @@ export function MatchesClient({ matches, viewer, profiles, supabaseUrl, supabase
     const poll = window.setInterval(load, 3000);
     return () => { mounted = false; window.clearInterval(poll); };
   }, [activeId]);
-  useEffect(() => {
-    if (!activeId || !realtime || viewer.isSeed) return;
-    const channel = realtime.channel(`match:${activeId}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `match_id=eq.${activeId}` }, (event) => {
-      const row = event.new as { id: string; match_id: string; sender_id: string; body: string; created_at: string };
-      setMessages((items) => items.some((item) => item.id === row.id) ? items : [...items, { id: row.id, matchId: row.match_id, senderId: row.sender_id, body: row.body, createdAt: row.created_at }]);
-    }).subscribe();
-    return () => { void realtime.removeChannel(channel); };
-  }, [activeId, realtime, viewer.isSeed]);
   async function send() {
     if (sending || !body.trim()) return;
     setSending(true);

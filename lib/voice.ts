@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { env } from '@/lib/env';
-import { getSupabaseAdmin } from '@/lib/supabaseServer';
 
 type VoiceResult = { audio: Uint8Array; provider: 'openai' };
 export type VoiceDelivery = { body: ArrayBuffer | ReadableStream<Uint8Array>; provider: 'openai'; streamed: boolean };
@@ -19,16 +18,10 @@ function voiceKey(text: string) {
   return createHash('sha256').update(`openai:${model}:${text}`).digest('hex');
 }
 
-async function getCachedSpeech(key: string) {
-  const cached = memoryCache().get(key);
-  if (cached) return cached;
-  const admin = getSupabaseAdmin();
-  if (!admin) return null;
-  const { data } = await admin.storage.from('voice-cache').download(`${key}.mp3`);
-  if (!data) return null;
-  const result = { audio: new Uint8Array(await data.arrayBuffer()), provider: 'openai' as const };
-  memoryCache().set(key, result);
-  return result;
+function cacheSpeech(key: string, value: VoiceResult) {
+  const cache = memoryCache();
+  if (cache.size >= 32) cache.delete(cache.keys().next().value!);
+  cache.set(key, value);
 }
 
 async function generateOpenAI(text: string) {
@@ -45,21 +38,19 @@ async function generateOpenAI(text: string) {
 export async function synthesizeSpeech(text: string): Promise<VoiceResult | null> {
   if (!env.openaiKey) return null;
   const key = voiceKey(text);
-  const cached = await getCachedSpeech(key);
+  const cached = memoryCache().get(key);
   if (cached) return cached;
   const response = await generateOpenAI(text);
   const audio = new Uint8Array(await response.arrayBuffer());
   const result = { audio, provider: 'openai' as const };
-  memoryCache().set(key, result);
-  const admin = getSupabaseAdmin();
-  if (admin) await admin.storage.from('voice-cache').upload(`${key}.mp3`, audio, { contentType: 'audio/mpeg', upsert: false }).catch(() => undefined);
+  cacheSpeech(key, result);
   return result;
 }
 
 export async function streamSpeech(text: string): Promise<VoiceDelivery | null> {
   if (!env.openaiKey) return null;
   const key = voiceKey(text);
-  const cached = await getCachedSpeech(key);
+  const cached = memoryCache().get(key);
   if (cached) {
     const body = cached.audio.buffer.slice(cached.audio.byteOffset, cached.audio.byteOffset + cached.audio.byteLength) as ArrayBuffer;
     return { body, provider: cached.provider, streamed: false };
@@ -68,7 +59,7 @@ export async function streamSpeech(text: string): Promise<VoiceDelivery | null> 
   const response = await generateOpenAI(text);
   if (!response.body) {
     const audio = new Uint8Array(await response.arrayBuffer());
-    memoryCache().set(key, { audio, provider: 'openai' });
+    cacheSpeech(key, { audio, provider: 'openai' });
     return { body: audio.buffer.slice(audio.byteOffset, audio.byteOffset + audio.byteLength) as ArrayBuffer, provider: 'openai', streamed: false };
   }
 
@@ -91,9 +82,7 @@ export async function streamSpeech(text: string): Promise<VoiceDelivery | null> 
         offset += chunk.byteLength;
       }
       const result = { audio, provider: 'openai' as const };
-      memoryCache().set(key, result);
-      const admin = getSupabaseAdmin();
-      if (admin) void admin.storage.from('voice-cache').upload(`${key}.mp3`, audio, { contentType: 'audio/mpeg', upsert: false }).then(() => undefined, () => undefined);
+      cacheSpeech(key, result);
     },
     cancel(reason) {
       return reader.cancel(reason);

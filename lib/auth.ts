@@ -15,7 +15,7 @@ export function normalizeAuthMetadata(metadata: Record<string, unknown> | undefi
 
 export function friendlyAuthError(message: string) {
   const normalized = message.toLowerCase();
-  if (normalized.includes('invalid login credentials')) return 'That email and password do not match. Try again or reset your password.';
+  if (normalized.includes('invalid login credentials') || normalized.includes('invalid email or password')) return 'That email and password do not match. Try again or reset your password.';
   if (normalized.includes('email not confirmed')) return 'Confirm your email first, then come back here to sign in.';
   if (normalized.includes('user already registered')) return 'An account already exists for that email. Switch to sign in.';
   if (normalized.includes('password') && normalized.includes('characters')) return 'Use a password with at least 8 characters.';
@@ -24,7 +24,7 @@ export function friendlyAuthError(message: string) {
 }
 
 export function authPageError(code?: string) {
-  if (code === 'not-configured') return 'Supabase authentication is not configured for this environment.';
+  if (code === 'not-configured') return 'Account sign-in is not configured for this environment.';
   if (code === 'missing-code') return 'That email link is incomplete. Request a fresh one and try again.';
   if (code === 'exchange-failed') return 'That email link is invalid or expired. Request a fresh one and try again.';
   if (code === 'profile-sync') return 'You are authenticated, but your Merge Request profile could not be prepared. Try signing in again.';

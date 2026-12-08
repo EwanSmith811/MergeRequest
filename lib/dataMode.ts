@@ -1,5 +1,5 @@
 import { env } from '@/lib/env';
-import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { database } from '@/lib/database';
 import type { DataMode } from '@/lib/types';
 
 let cache: { mode: DataMode; at: number } | null = null;
@@ -7,19 +7,19 @@ let localMode: DataMode = env.defaultDataMode;
 
 export async function getDataMode(): Promise<DataMode> {
   if (cache && Date.now() - cache.at < 5000) return cache.mode;
-  const admin = getSupabaseAdmin();
-  if (!admin) return localMode;
-  const { data } = await admin.from('app_config').select('data_mode').eq('id', 1).maybeSingle();
+  const sql = database();
+  if (!sql) return localMode;
+  const [data] = await sql`select data_mode from app_config where id = 1`;
   const mode = (data?.data_mode ?? env.defaultDataMode) as DataMode;
   cache = { mode, at: Date.now() };
   return mode;
 }
 
 export async function setDataMode(mode: DataMode) {
-  const admin = getSupabaseAdmin();
-  if (admin) {
-    const { error } = await admin.from('app_config').update({ data_mode: mode, updated_at: new Date().toISOString() }).eq('id', 1);
-    if (error) throw error;
+  const sql = database();
+  if (sql) {
+    await sql`insert into app_config (id,data_mode) values (1,${mode})
+      on conflict (id) do update set data_mode = excluded.data_mode, updated_at = now()`;
   } else {
     localMode = mode;
   }

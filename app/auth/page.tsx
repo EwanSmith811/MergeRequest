@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { AuthClient } from '@/components/AuthClient';
 import { authPageError } from '@/lib/auth';
-import { env, hasSupabase } from '@/lib/env';
+import { env, accountsEnabled } from '@/lib/env';
 
-export default async function AuthPage({ searchParams }: { searchParams: Promise<{ mode?: string; error?: string }> }) {
+export default async function AuthPage({ searchParams }: { searchParams: Promise<{ mode?: string; error?: string; reset?: string }> }) {
   const params = await searchParams;
-  if (!hasSupabase()) return <section className="section">
+  if (!accountsEnabled()) return <section className="section">
     <h1 className="page-title">Try Merge Request</h1>
     <p className="lede">Account sign-in is unavailable in this installation. Practice a scene as a guest{env.demoLoginEnabled ? ' or explore the feed with a fictional profile' : ''}.</p>
     <div className="actions"><Link className="button primary" href="/trainer">Choose a scene</Link>{env.demoLoginEnabled && <Link className="button" href="/demo">Choose a demo profile</Link>}</div>
@@ -14,5 +14,5 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
     <h1 className="page-title">Your practice account</h1>
     <p className="lede">Save lessons, review past scores, and pick up where you left off on another device.</p>
     {env.demoLoginEnabled && <Link className="inline-link" href="/demo">Explore with a demo profile</Link>}
-  </div><AuthClient url={env.supabaseUrl} anonKey={env.supabaseAnonKey} appUrl={env.appUrl} initialMode={params.mode === 'signup' ? 'signup' : 'signin'} initialNotice={authPageError(params.error)}/></section>;
+  </div><div>{params.reset === 'done' && <p className="notice good" role="status">Your password has been updated. Sign in with your new password.</p>}<AuthClient initialMode={params.mode === 'signup' ? 'signup' : 'signin'} initialNotice={authPageError(params.error)}/></div></section>;
 }

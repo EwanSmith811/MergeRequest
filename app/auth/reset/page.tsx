@@ -1,6 +1,8 @@
 import { ResetPasswordClient } from '@/components/ResetPasswordClient';
-import { env } from '@/lib/env';
+import { accountsEnabled } from '@/lib/env';
+import { redirect } from 'next/navigation';
 
 export default function ResetPasswordPage() {
-  return <section className="section auth-reset-page"><div><h1 className="page-title">Reset your password</h1><p className="lede">Your lessons, challenge scores, profile, and matches will stay exactly where you left them.</p></div><ResetPasswordClient url={env.supabaseUrl} anonKey={env.supabaseAnonKey}/></section>;
+  if (!accountsEnabled()) redirect('/auth');
+  return <section className="section auth-reset-page"><h1 className="page-title">Reset your password</h1><ResetPasswordClient/></section>;
 }
